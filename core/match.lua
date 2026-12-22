@@ -385,6 +385,13 @@ end
 
 local CHUNK = 1500
 
+Match.SERIES = {
+    { stat = "healing", raw = "dh", packed = "sh", counter = "SCORE_TRACKER_TYPE_HEALING_DONE" },
+    { stat = "taken",   raw = "dt", packed = "st", counter = "SCORE_TRACKER_TYPE_DAMAGE_TAKEN" },
+    { stat = "assists", raw = "da", packed = "sa", counter = "SCORE_TRACKER_TYPE_ASSISTS" },
+    { stat = "points",  raw = "dp", packed = "sp", counter = "SCORE_TRACKER_TYPE_SCORE" },
+}
+
 function Match.pack_series(arr, n)
     local parts, prev = {}, 0
     for i = 1, n do
@@ -415,6 +422,29 @@ function Match.unpack_series(chunks, n)
     return out
 end
 
+local function series_moved(arr, n)
+    for i = 1, n do
+        if (arr[i] or 0) ~= 0 then return true end
+    end
+    return false
+end
+
+function Match.series_of(rec, stat, n)
+    if not rec then return nil end
+    if stat == "damage" then
+        if rec.d then return rec.d end
+        return rec.s and Match.unpack_series(rec.s, n) or nil
+    end
+    for k = 1, #Match.SERIES do
+        local def = Match.SERIES[k]
+        if def.stat == stat then
+            if rec[def.raw] then return rec[def.raw] end
+            return rec[def.packed] and Match.unpack_series(rec[def.packed], n) or nil
+        end
+    end
+    return nil
+end
+
 function Match.pack_timeline(m)
     local tl = m and m.timeline
     if not tl then return 0 end
@@ -428,6 +458,14 @@ function Match.pack_timeline(m)
                 packed = packed + 1
             end
             rec.h = nil
+            for k = 1, #Match.SERIES do
+                local def = Match.SERIES[k]
+                local raw = rec[def.raw]
+                if type(raw) == "table" then
+                    if series_moved(raw, n) then rec[def.packed] = Match.pack_series(raw, n) end
+                    rec[def.raw] = nil
+                end
+            end
         end
     end
     if tl.pt and tl.pos then
