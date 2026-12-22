@@ -40,6 +40,7 @@ local tmp_color = { 0, 0, 0 }
 local lines, parts = {}, {}
 local ROW_ON = { 1, 1, 1, K.ALPHA.row_hover }
 local ROW_OFF = { 0, 0, 0, 0 }
+local open_for = nil
 
 local function events() return BGMeter.zenimax.events end
 
@@ -332,6 +333,7 @@ function U.build_presence(b)
     bar:SetHandler("OnMouseUp", function(_, _, upInside)
         if not upInside then return end
         W.presence_open = not W.presence_open
+        open_for = W.presence_open and BGMeter.History.get(W.current_index) or nil
         BGMeter.Sound.play("nav")
         W.render(false)
     end)
@@ -379,6 +381,7 @@ end
 function SEC.presence(b, m, w, free, off, rows_h)
     local model = Presence.model(m)
     if not model or free < BAR_H then return end
+    if W.presence_open and open_for ~= m then W.presence_open = false end
     local open = W.presence_open == true
     local plot_h, pw = 0, w - 6
     if open then
