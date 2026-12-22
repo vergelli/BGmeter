@@ -65,6 +65,7 @@ ui/win_core.lua
 ui/win_header.lua
 ui/win_battle.lua
 ui/win_chart.lua
+ui/win_presence.lua
 ui/win_haul.lua
 ui/win_shell.lua
 ui/timechart.lua

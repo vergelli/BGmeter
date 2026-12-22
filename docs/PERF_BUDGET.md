@@ -38,6 +38,8 @@ Budgets live in `observability/prof.lua` (`BUDGET`); the profiler counts every c
 | map:scrub | 1349 | 1 / 2 / 5 | 1.4 / 18 | 8 ms, 8 KB | 1 | 0.14 ms / 2 KB per tick on the full synthetic match; sixth and seventh sessions below (#109) |
 | map:timechart | 1363 | 0 / 0 / 4 | 0.04 / 0.7 | | | the map's time cards drawn to the slider; seventh session (#109) |
 | haul:profile | | | | 4 ms, 4 KB | | the profile radar in Your Haul: drawn with the haul on match change and on scoreboard row hover only; the six percentiles are computed once per match and reused on hover; the Objective axis ranks up to five counters per player, all once per match; harness: compute 0.06 ms on 18 players, 0.15 ms and 1.5 KB per hover swap (first draw 13 KB); live 2026-10-13 ranked Domination, own stage: 43 calls, p50 0 ms, p95 1 ms, max 26 ms and 42 KB on the first draw, which was control creation for the 90 lines and 6 dots; the warm-up now reserves both pools so that draw moves to the warm-up ticks |
+| tl:presence | | | | 12 ms, 400 KB | | the share of the fight chart: model once per match, layout once per size and colouring; harness: 0.55 ms for 8 bands and 1.8 ms for 18 on recorded matches, 291 KB to open the full chart of the three-sided demo with its first step; live numbers pending |
+| tl:presence.draw | | | | 12 ms, 48 KB | | one step of the stepped draw of the share of the fight chart: at most 300 rectangles or 8 ms, the clock read every 16; harness: 0.0 KB per step after the first, 8 steps for the 2 240 controls of the three-sided demo; live numbers pending |
 | up:BGMeterCardDrag | 1524 | 0 / 0 / 1 | 0.18 / 0.3 | | | mouse poll at 16 ms while a card is pressed; seventh session (#109) |
 | drawer:dev | 261 | 0 / 1 / 48 | 0.15 / 36 | | | dev only |
 
@@ -76,6 +78,7 @@ Controls are created by ZO_ObjectPool on first use and never destroyed. The firs
 | ribbon.rects / ribbon.pins / occupation | not exercised by that match | 260 / 60 / 12 |
 | map.score / map.kills (time cards, up to three series) | 729 / 480 | 740 / 740 |
 | map.cohesion / map.solo / map.base / map.control (one series) | 243 each | 250 each |
+| presence.rects / presence.lines (share of the fight) | 2 029 / 211 on the three-sided demo, 792 / 97 on a recorded 4v4 | 1 000 / 200; they grow on demand inside the stepped draw, never past 2 400 / 500 |
 
 `ui/warmup.lua` reserves the targets 8 cost units per 50 ms tick after the player activates (a scoreboard row weighs 8, a hit box 2, a rect or line 1; the second session showed one 33 ms tick when eight rows were created together), pausing during matches and combat, about 30 s for a cold session. The `pools` section of `/bgmeter prof` shows created and active per pool; a pool whose created count passes its target in a real session means the target is short and should be raised.
 

@@ -73,7 +73,7 @@ local function header_art(h, up, over, down)
 end
 
 local function make_header(b, col)
-    local h = BGMeter.zenimax.ui.create_control(nil, b.container, CT_CONTROL)
+    local h = BGMeter.zenimax.ui.create_control(nil, b.table, CT_CONTROL)
     h:SetDimensions(col.w, HEADER_ICON)
     h:SetMouseEnabled(true)
     h.col = col
@@ -122,9 +122,11 @@ local function build_battle(win)
     b.container = BGMeter.zenimax.ui.create_control(nil, win, CT_CONTROL)
     b.container:SetAnchor(TOPLEFT, win, TOPLEFT, L.margin, L.header_h)
     b.container:SetAnchor(BOTTOMRIGHT, win, BOTTOMRIGHT, -(L.haul_w + L.gap + L.margin), -L.footer_h)
+    b.table = BGMeter.zenimax.ui.create_control(nil, b.container, CT_CONTROL)
+    b.table:SetAnchorFill(b.container)
 
     b.headers = {}
-    local nameH = P.label(b.container, S.FONT.small, K.COLOR.text_dim)
+    local nameH = P.label(b.table, S.FONT.small, K.COLOR.text_dim)
     nameH:SetText("PLAYER")
     nameH:SetAnchor(TOPLEFT, b.container, TOPLEFT, NAME_X, 0)
     make_clickable(nameH, function() W.sort_by("name") end)
@@ -143,7 +145,7 @@ local function build_battle(win)
         b.headers[col.key] = h
     end
 
-    b.gridFrame = BGMeter.zenimax.ui.create_control(nil, b.container, CT_CONTROL)
+    b.gridFrame = BGMeter.zenimax.ui.create_control(nil, b.table, CT_CONTROL)
     b.gridFrame:SetAnchor(TOPLEFT, b.container, TOPLEFT, 0, GRID_TOP)
     b.gridFrame:SetAnchor(TOPRIGHT, b.container, TOPRIGHT, 0, GRID_TOP)
     b.gridFrame:SetHeight(1)
@@ -152,7 +154,7 @@ local function build_battle(win)
     b.gridFrame:SetHidden(true)
     b.teamBoxes, b.runs = {}, {}
     for i = 1, 3 do
-        local c = BGMeter.zenimax.ui.create_control(nil, b.container, CT_CONTROL)
+        local c = BGMeter.zenimax.ui.create_control(nil, b.table, CT_CONTROL)
         c:SetHeight(1)
         c:SetHidden(true)
         local fill = P.rect(c, { 0, 0, 0, 0 })
@@ -161,7 +163,7 @@ local function build_battle(win)
         b.runs[i] = { team = 0, y0 = 0, n = 0 }
     end
 
-    b.row_pool = BGMeter.Plot.pool.new(function() return W._make_row(b.container) end,
+    b.row_pool = BGMeter.Plot.pool.new(function() return W._make_row(b.table) end,
         function(row) row.container:SetHidden(true) end)
 
     local edge = K.COLOR.text_dim
@@ -393,6 +395,7 @@ local function build_battle(win)
         end,
         function(h) h:SetHidden(true); h:ClearAnchors(); W.tips[h] = nil end)
 
+    if U.build_presence then U.build_presence(b) end
     return b
 end
 
@@ -464,6 +467,7 @@ function W._make_row(parent)
         end
         P.set_rect_color(row.highlight, { 1, 1, 1, K.ALPHA.row_hover })
         if U.profile_hover then U.profile_hover(row.prow) end
+        if U.presence_row_hover then U.presence_row_hover(row.prow) end
         if row.face and U.card_show then
             U.card_show(row.container, BOTTOM, Faces.brief(row.face))
         end
@@ -471,6 +475,7 @@ function W._make_row(parent)
     row.container:SetHandler("OnMouseExit", function()
         P.set_rect_color(row.highlight, row.baseHL or { 0, 0, 0, 0 })
         if U.profile_hover then U.profile_hover(nil) end
+        if U.presence_row_hover then U.presence_row_hover(nil) end
         if row.face and U.card_hide then U.card_hide() end
     end)
     return row
@@ -498,6 +503,7 @@ local function apply_dynamic_min_width(m)
         extra = 46 + 2
     end
     if BGMeter.Prefs.get("show_balance") then extra = extra + L.balance_h + 2 end
+    if BGMeter.Prefs.get("show_presence") ~= false then extra = extra + 20 end
     local needed_h = L.header_h + ROWS_TOP + #m.battle * L.row_h + L.chart_h + extra + 8 + L.footer_h + 12
     local dyn_h = math.max(L.min_h, math.min(needed_h, L.max_h))
 
@@ -546,6 +552,8 @@ end
 function SEC.battle(m, animate)
     local b = W.battle
     b.row_pool:release_all()
+    b.rowOf = b.rowOf or {}
+    for k in pairs(b.rowOf) do b.rowOf[k] = nil end
     local want_caps = caps_relevant(m)
     caps_shown = want_caps
     b.grid:set_enabled("caps", want_caps)
@@ -641,6 +649,7 @@ function SEC.battle(m, animate)
     for i, prow in ipairs(m.battle) do
         local row = b.row_pool:acquire()
         row.prow = prow
+        b.rowOf[prow] = row
         if grouped then
             local t = prow.team or 0
             if not run or run.team ~= t then

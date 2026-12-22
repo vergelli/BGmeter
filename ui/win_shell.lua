@@ -65,6 +65,7 @@ local SETTINGS_SECTIONS = {
         { kind = "toggle", key = "show_balance",   label = "Match balance strip" },
         { kind = "toggle", key = "show_race",      label = "Damage lead strip" },
         { kind = "toggle", key = "show_kills",     label = "Kill pressure strip" },
+        { kind = "toggle", key = "show_presence",  label = "Share of the fight chart" },
         { kind = "toggle", key = "show_faces",     label = "Familiar faces" },
         { kind = "slider", key = "opacity",        label = "Background opacity",
           min = 0.60, max = 1.0, step = 0.01 },
