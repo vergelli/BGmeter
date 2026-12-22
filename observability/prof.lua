@@ -46,6 +46,8 @@ local BUDGET = {
     ["ui:render"]             = { ms = 60, kb = 96 },
     ["haul:profile"]          = { ms = 4, kb = 4 },
     ["tl:derive"]             = { ms = 40, kb = 800 },
+    ["tl:presence"]           = { ms = 12, kb = 400 },
+    ["tl:presence.draw"]      = { ms = 12, kb = 48 },
     ["ui:show_match"]         = { ms = 80 },
     ["map:render"]            = { ms = 40, kb = 48 },
     ["map:scrub"]             = { ms = 8, kb = 8 },

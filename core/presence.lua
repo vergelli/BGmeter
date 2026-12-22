@@ -192,27 +192,29 @@ local function bracket(t, n, j, tt)
     return j, j0, u
 end
 
-function Presence.layout(model, cols, H)
+local function sweep(model, cols, H, keep)
     local nb, n, t, tspan = model.nb, model.n, model.t, model.tspan
     local share, bands = model.share, model.bands
     local stride = nb + 1
-    local edges = {}
-    local rects = { n = 0, b = {}, c0 = {}, c1 = {}, y0 = {}, y1 = {} }
-    local lines = { n = 0, c0 = {}, c1 = {}, y = {} }
+    local edges = keep and {} or nil
+    local rects = keep and { n = 0, b = {}, c0 = {}, c1 = {}, y0 = {}, y1 = {} } or { n = 0 }
+    local lines = keep and { n = 0, c0 = {}, c1 = {}, y = {} } or { n = 0 }
     local run_c, run_y0, run_y1 = {}, {}, {}
     local line_c, line_y = {}, {}
 
     local function close_rect(k, last)
         local i = rects.n + 1
         rects.n = i
-        rects.b[i], rects.c0[i], rects.c1[i] = k, run_c[k], last
-        rects.y0[i], rects.y1[i] = run_y0[k], run_y1[k]
+        if keep then
+            rects.b[i], rects.c0[i], rects.c1[i] = k, run_c[k], last
+            rects.y0[i], rects.y1[i] = run_y0[k], run_y1[k]
+        end
         run_c[k] = nil
     end
     local function close_line(k, last)
         local i = lines.n + 1
         lines.n = i
-        lines.c0[i], lines.c1[i], lines.y[i] = line_c[k], last, line_y[k]
+        if keep then lines.c0[i], lines.c1[i], lines.y[i] = line_c[k], last, line_y[k] end
         line_c[k] = nil
     end
 
@@ -222,13 +224,13 @@ function Presence.layout(model, cols, H)
         j, j0, u = bracket(t, n, j, (c - 0.5) / cols * tspan)
         local base = (c - 1) * stride
         local acc, y0 = 0, 0
-        edges[base + 1] = 0
+        if keep then edges[base + 1] = 0 end
         for k = 1, nb do
             local s = share[k]
             acc = acc + s[j0] * (1 - u) + s[j] * u
             local y1 = (k == nb) and H or math.floor(acc * H + 0.5)
             if y1 < y0 then y1 = y0 elseif y1 > H then y1 = H end
-            edges[base + k + 1] = y1
+            if keep then edges[base + k + 1] = y1 end
             if run_c[k] and (run_y0[k] ~= y0 or run_y1[k] ~= y1) then close_rect(k, c - 1) end
             if not run_c[k] and y1 > y0 then run_c[k], run_y0[k], run_y1[k] = c, y0, y1 end
             if k < nb and bands[k].team ~= bands[k + 1].team then
@@ -245,14 +247,23 @@ function Presence.layout(model, cols, H)
     return { cols = cols, H = H, nb = nb, stride = stride, edges = edges, rects = rects, lines = lines }
 end
 
-function Presence.fit(model, H)
+function Presence.layout(model, cols, H)
+    return sweep(model, cols, H, true)
+end
+
+function Presence.fit(model, H, max_cols)
     local P = K.PRESENCE
-    local lay
+    local cols = P.columns[#P.columns]
     for i = 1, #P.columns do
-        lay = Presence.layout(model, P.columns[i], H)
-        if lay.rects.n <= P.budget and lay.lines.n <= P.line_budget then return lay end
+        if not max_cols or P.columns[i] <= max_cols then
+            local count = sweep(model, P.columns[i], H, false)
+            if count.rects.n <= P.budget and count.lines.n <= P.line_budget then
+                cols = P.columns[i]
+                break
+            end
+        end
     end
-    return lay
+    return sweep(model, cols, H, true)
 end
 
 function Presence.hit(lay, fx, fy)

@@ -1,0 +1,442 @@
+BGMeter = BGMeter or {}
+local BGMeter = BGMeter
+
+local U = BGMeter.UI._win
+local W = U.W
+local SEC = U.SEC
+
+local K = BGMeter.Constants
+local F = BGMeter.Format
+local P = BGMeter.Plot.primitives
+local S = BGMeter.Plot.style
+local Prefs = BGMeter.Prefs
+local Prof = BGMeter.Prof
+local Presence = BGMeter.Presence
+
+local BAR_H = 18
+local MIN_PLOT = 60
+local MAX_PLOT = 150
+local GUTTER = 118
+local LABEL_MIN = 13
+local DIM = 0.28
+local STEP_MAX = 300
+local STEP_MS = 8
+local HOVER_MS = 50
+local DRAW_NAME = "BGMeterPresenceDraw"
+local HOVER_NAME = "BGMeterPresenceHover"
+
+local AXIS_LABEL = { damage = "damage", healing = "healing", taken = "taken" }
+local TIP = "Each band is one player. Its height is that player's share of the fight at that moment:\n"
+    .. "the damage they dealt, the healing they did and the damage they took, with a memory of 45 seconds.\n"
+    .. "Your team sits at the bottom  ·  the white line parts the teams\n"
+    .. "Hover a band or a row for the player  ·  click this bar to swap the scoreboard for the full chart"
+
+SEC.PRESENCE_BAR = BAR_H + 2
+
+local ST = { drawn = 0, total = 0, nrect = 0, steps = 0 }
+local ctl = {}
+local col_r, col_g, col_b = {}, {}, {}
+local tmp_color = { 0, 0, 0 }
+local lines, parts = {}, {}
+local ROW_ON = { 1, 1, 1, K.ALPHA.row_hover }
+local ROW_OFF = { 0, 0, 0, 0 }
+local open_for = nil
+
+local function events() return BGMeter.zenimax.events end
+
+local function color_mode(model)
+    return Prefs.get("presence_by") or ((model.nb <= 10) and "class" or "team")
+end
+
+local function stop_draw()
+    if ST.ticking then
+        events().unregister_update(DRAW_NAME)
+        ST.ticking = false
+    end
+end
+
+local function release(b)
+    stop_draw()
+    b.pres_pool:release_all()
+    b.pres_line_pool:release_all()
+    for i = 1, #b.presLabels do b.presLabels[i]:SetHidden(true) end
+    b.presCursor:SetHidden(true)
+    b.presProg:SetHidden(true)
+    ST.model, ST.lay, ST.hover, ST.cardBand, ST.cardCol = nil, nil, nil, nil, nil
+    ST.drawn, ST.total, ST.nrect, ST.steps, ST.done = 0, 0, 0, 0, false
+end
+
+local function span(lay, c0, c1, pw)
+    local x0 = math.floor((c0 - 1) * pw / lay.cols + 0.5)
+    local x1 = math.floor(c1 * pw / lay.cols + 0.5)
+    return x0, x1 - x0
+end
+
+local function place(b, i)
+    local lay = ST.lay
+    if i <= ST.nrect then
+        local R = lay.rects
+        local k = R.b[i]
+        local x, w = span(lay, R.c0[i], R.c1[i], ST.pw)
+        local h = R.y1[i] - R.y0[i]
+        local gap = (h >= 2) and 1 or 0
+        local r = b.pres_pool:acquire()
+        r:ClearAnchors()
+        r:SetAnchor(TOPLEFT, b.presPlot, TOPLEFT, x, lay.H - R.y1[i] + gap)
+        r:SetDimensions(math.max(1, w), h - gap)
+        r:SetColor(col_r[k], col_g[k], col_b[k], 1)
+        r:SetAlpha((ST.hover and ST.hover ~= k) and DIM or 1)
+        r:SetHidden(false)
+        ctl[i] = r
+        return
+    end
+    local Ln = lay.lines
+    local j = i - ST.nrect
+    local x, w = span(lay, Ln.c0[j], Ln.c1[j], ST.pw)
+    local r = b.pres_line_pool:acquire()
+    r:ClearAnchors()
+    r:SetAnchor(TOPLEFT, b.presPlot, TOPLEFT, x, lay.H - Ln.y[j])
+    r:SetDimensions(math.max(1, w), 1)
+    r:SetColor(1, 1, 1, 0.85)
+    r:SetHidden(false)
+end
+
+local function draw_tick()
+    local b = W.battle
+    if not ST.model or ST.done or W.win:IsHidden() or b.presPlot:IsHidden() then
+        stop_draw()
+        return
+    end
+    Prof.enter("tl:presence.draw")
+    local A = BGMeter.zenimax.api
+    local clock = type(A.now_ms) == "function"
+    local t0 = clock and A.now_ms() or 0
+    local i, made = ST.drawn, 0
+    while i < ST.total do
+        i = i + 1
+        place(b, i)
+        made = made + 1
+        if made >= STEP_MAX then break end
+        if clock and made % 16 == 0 and A.now_ms() - t0 >= STEP_MS then break end
+    end
+    ST.drawn = i
+    ST.steps = ST.steps + 1
+    if i >= ST.total then
+        ST.done = true
+        b.presProg:SetHidden(true)
+        stop_draw()
+    else
+        b.presProg:SetDimensions(math.floor(b.pres:GetWidth() * i / ST.total), 2)
+        b.presProg:SetHidden(false)
+    end
+    Prof.exit("tl:presence.draw")
+end
+
+local function start_draw()
+    draw_tick()
+    if not ST.done and not ST.ticking then
+        ST.ticking = true
+        events().register_update(DRAW_NAME, 0, draw_tick)
+    end
+end
+
+local function label(b, i)
+    local lbl = b.presLabels[i]
+    if not lbl then
+        lbl = P.label(b.presPlot, S.FONT.small, K.COLOR.text)
+        lbl:SetDimensions(GUTTER - 10, 14)
+        if lbl.SetMaxLineCount then lbl:SetMaxLineCount(1) end
+        if TEXT_WRAP_MODE_ELLIPSIS and lbl.SetWrapMode then lbl:SetWrapMode(TEXT_WRAP_MODE_ELLIPSIS) end
+        b.presLabels[i] = lbl
+    end
+    return lbl
+end
+
+local function place_labels(b)
+    local lay, model = ST.lay, ST.model
+    local base = (lay.cols - 1) * lay.stride
+    for k = 1, model.nb do
+        local lbl = label(b, k)
+        local y0, y1 = lay.edges[base + k], lay.edges[base + k + 1]
+        if ST.open and y1 - y0 >= LABEL_MIN then
+            local band = model.bands[k]
+            lbl:SetText(band.isLocal and "you" or band.name)
+            if band.isLocal then
+                S.color(lbl, K.COLOR.you)
+            else
+                lbl:SetColor(col_r[k], col_g[k], col_b[k], 1)
+            end
+            lbl:ClearAnchors()
+            lbl:SetAnchor(LEFT, b.presPlot, TOPLEFT, ST.pw + 8, math.floor(lay.H - (y0 + y1) / 2 + 0.5))
+            lbl:SetHidden(false)
+        else
+            lbl:SetHidden(true)
+        end
+    end
+end
+
+local function place_rounds(b, m)
+    local marks = BGMeter.Match.round_marks(m.timeline)
+    if not marks then return end
+    for i = 1, math.min(#marks, 8) do
+        local r = b.pres_line_pool:acquire()
+        r:ClearAnchors()
+        r:SetAnchor(TOPLEFT, b.presPlot, TOPLEFT, math.floor(marks[i].t / ST.model.tspan * ST.pw + 0.5), 0)
+        r:SetDimensions(1, ST.H)
+        r:SetColor(1, 1, 1, 0.35)
+        r:SetHidden(false)
+    end
+end
+
+local function row_light(b, k, on)
+    if not k or not ST.model then return end
+    local row = b.rowOf and b.rowOf[ST.model.bands[k].row]
+    if not row then return end
+    P.set_rect_color(row.highlight, on and ROW_ON or (row.baseHL or ROW_OFF))
+end
+
+local function apply_hover(b, k, from_row)
+    if not ST.model or ST.hover == k then return end
+    local old = ST.hover
+    ST.hover = k
+    local R = ST.lay.rects
+    local upto = (ST.drawn < ST.nrect) and ST.drawn or ST.nrect
+    for i = 1, upto do
+        local bk = R.b[i]
+        if old == nil or k == nil or bk == old or bk == k then
+            ctl[i]:SetAlpha((k == nil or bk == k) and 1 or DIM)
+        end
+    end
+    if not from_row then
+        row_light(b, old, false)
+        row_light(b, k, true)
+    end
+end
+
+local function card_text(k, fx)
+    local model = ST.model
+    local band = model.bands[k]
+    local tt = fx * model.tspan
+    tmp_color[1], tmp_color[2], tmp_color[3] = col_r[k], col_g[k], col_b[k]
+    local icon = BGMeter.Icons.class(band.classId)
+    lines[1] = string.format("%s|c%s%s|r  ·  %s  ·  t %s",
+        icon and (F.icon(icon, 18) .. " ") or "", U.hexc(band.isLocal and K.COLOR.you or tmp_color),
+        band.isLocal and "you" or band.name, U.team_name(band.team), F.duration(tt))
+    lines[2] = string.format("%d%% of the fight here  ·  peak %d%% at %s",
+        math.floor(Presence.share_at(model, k, tt) * 100 + 0.5), math.floor(band.peak * 100 + 0.5), F.duration(model.t[band.peakAt]))
+    for a = #parts, 1, -1 do parts[a] = nil end
+    for a = 1, #model.axes do
+        parts[a] = AXIS_LABEL[model.axes[a]] .. " " .. F.abbrev(band.split[model.axes[a]])
+    end
+    lines[3] = table.concat(parts, "  ·  ")
+    lines[4] = (#model.axes == 1) and "damage only: recorded before healing and damage taken were kept" or nil
+    return table.concat(lines, "\n", 1, lines[4] and 4 or 3)
+end
+
+local function hover_poll()
+    local b = W.battle
+    if not ST.model or W.win:IsHidden() or b.presPlot:IsHidden() then
+        W._presence_hover_stop()
+        return
+    end
+    local A = BGMeter.zenimax.api
+    if type(A.get_ui_mouse) ~= "function" then return end
+    local mx, my = A.get_ui_mouse()
+    local fx = (mx - b.presPlot:GetLeft()) / ST.pw
+    local fy = (my - b.presPlot:GetTop()) / ST.H
+    local k = Presence.hit(ST.lay, fx, fy)
+    apply_hover(b, k)
+    if not k then
+        b.presCursor:SetHidden(true)
+        ST.cardBand, ST.cardCol = nil, nil
+        if U.card_hide then U.card_hide() end
+        return
+    end
+    b.presCursor:ClearAnchors()
+    b.presCursor:SetAnchor(TOPLEFT, b.presPlot, TOPLEFT, math.floor(fx * ST.pw), 0)
+    b.presCursor:SetDimensions(1, ST.H)
+    b.presCursor:SetHidden(false)
+    local col = math.floor(fx * ST.lay.cols)
+    if ST.cardBand ~= k or ST.cardCol ~= col then
+        ST.cardBand, ST.cardCol = k, col
+        if U.card_show then U.card_show(b.presPlot, TOP, card_text(k, fx)) end
+    end
+    if W.chart_cursor_at then W.chart_cursor_at(fx * ST.model.tspan) end
+end
+
+function W._presence_hover_start()
+    if not ST.model then return end
+    events().register_update(HOVER_NAME, HOVER_MS, hover_poll)
+end
+
+function W._presence_hover_stop()
+    events().unregister_update(HOVER_NAME)
+    local b = W.battle
+    if not b or not b.presPlot then return end
+    apply_hover(b, nil)
+    ST.cardBand, ST.cardCol = nil, nil
+    b.presCursor:SetHidden(true)
+    if b.cursor then b.cursor:SetHidden(true) end
+    if U.card_hide then U.card_hide() end
+end
+
+function U.presence_row_hover(prow)
+    local b = W.battle
+    if not b or not b.presPlot or not ST.model or ST.open or b.presPlot:IsHidden() then return end
+    local k = nil
+    if prow then
+        for i = 1, ST.model.nb do
+            if ST.model.bands[i].row == prow then k = i break end
+        end
+    end
+    apply_hover(b, k, true)
+end
+
+function U.build_presence(b)
+    local ui = BGMeter.zenimax.ui
+    local Pool = BGMeter.Plot.pool
+    local edge = K.COLOR.text_dim
+    local gold = K.COLOR.gold
+
+    local bar = ui.create_control(nil, b.container, CT_CONTROL)
+    bar:SetHeight(BAR_H)
+    bar:SetHidden(true)
+    bar:SetMouseEnabled(true)
+    b.pres = bar
+    b.presBg = P.rect(bar, { gold[1], gold[2], gold[3], 0.10 })
+    b.presBg:SetAnchorFill(bar)
+    b.presBox = P.hairline_box(bar, { gold[1], gold[2], gold[3], 0.55 })
+    b.presTitle = P.label(bar, S.FONT.small, gold)
+    b.presTitle:SetText("SHARE OF THE FIGHT")
+    b.presTitle:SetAnchor(TOPLEFT, bar, TOPLEFT, 4, 2)
+    b.presInfo = P.label(bar, S.FONT.small, K.COLOR.text_dim)
+    b.presInfo:SetAnchor(LEFT, b.presTitle, RIGHT, 10, 0)
+    b.presInfo:SetHeight(14)
+    b.presView = P.label(bar, S.FONT.small, K.COLOR.text)
+    b.presView:SetAnchor(TOPRIGHT, bar, TOPRIGHT, -4, 2)
+    b.presView:SetHeight(14)
+    b.presView:SetHorizontalAlignment(TEXT_ALIGN_RIGHT)
+    b.presBy = P.label(bar, S.FONT.small, gold)
+    b.presBy:SetAnchor(RIGHT, b.presView, LEFT, -14, 0)
+    b.presBy:SetHeight(14)
+    b.presProg = P.rect(bar, { gold[1], gold[2], gold[3], 0.95 })
+    b.presProg:SetAnchor(BOTTOMLEFT, bar, BOTTOMLEFT, 0, 0)
+    b.presProg:SetDimensions(0, 2)
+    b.presProg:SetHidden(true)
+
+    bar:SetHandler("OnMouseEnter", function()
+        if U.card_show then U.card_show(bar, TOP, TIP) end
+    end)
+    bar:SetHandler("OnMouseExit", function()
+        if U.card_hide then U.card_hide() end
+    end)
+    bar:SetHandler("OnMouseUp", function(_, _, upInside)
+        if not upInside then return end
+        W.presence_open = not W.presence_open
+        open_for = W.presence_open and BGMeter.History.get(W.current_index) or nil
+        BGMeter.Sound.play("nav")
+        W.render(false)
+    end)
+    U.make_clickable(b.presBy, function()
+        if not ST.by then return end
+        Prefs.set("presence_by", (ST.by == "class") and "team" or "class")
+        BGMeter.Sound.play("nav")
+        W.render(false)
+    end)
+
+    local plot = ui.create_control(nil, b.container, CT_CONTROL)
+    plot:SetHidden(true)
+    plot:SetMouseEnabled(true)
+    plot:SetHandler("OnMouseEnter", function() W._presence_hover_start() end)
+    plot:SetHandler("OnMouseExit", function() W._presence_hover_stop() end)
+    b.presPlot = plot
+    b.presPlotBg = P.rect(plot, { 0, 0, 0, 0.55 })
+    b.presPlotBg:SetAnchorFill(plot)
+    b.presPlotBox = P.hairline_box(plot, { edge[1], edge[2], edge[3], K.ALPHA.chart_edge })
+
+    local function reset(r) r:SetHidden(true); r:ClearAnchors() end
+    b.pres_pool = Pool.new(function() return P.rect(plot, { 1, 1, 1, 1 }) end, reset, "presence.rects")
+    b.pres_line_pool = Pool.new(function()
+        local r = P.rect(plot, { 1, 1, 1, 1 })
+        if r.SetDrawLevel then r:SetDrawLevel(2) end
+        return r
+    end, reset, "presence.lines")
+    b.presCursor = P.rect(plot, { 1, 1, 1, 0.45 })
+    if b.presCursor.SetDrawLevel then b.presCursor:SetDrawLevel(3) end
+    b.presCursor:SetHidden(true)
+    b.presLabels = {}
+end
+
+function SEC.presence_wanted(m)
+    return Prefs.get("show_presence") ~= false and Presence.model(m) ~= nil
+end
+
+function SEC.presence_hide(b)
+    if not b.pres then return end
+    b.pres:SetHidden(true)
+    b.presPlot:SetHidden(true)
+    b.table:SetHidden(false)
+end
+
+function SEC.presence(b, m, w, free, off, rows_h)
+    local model = Presence.model(m)
+    if not model or free < BAR_H then return end
+    if W.presence_open and open_for ~= m then W.presence_open = false end
+    local open = W.presence_open == true
+    local plot_h, pw = 0, w - 6
+    if open then
+        plot_h, pw = rows_h - 8, w - 6 - GUTTER
+    elseif free >= BAR_H + 2 + MIN_PLOT then
+        plot_h = math.min(MAX_PLOT, free - BAR_H - 2)
+    end
+    local lift = open and 0 or plot_h
+    b.pres:ClearAnchors()
+    b.pres:SetAnchor(BOTTOMLEFT, b.container, BOTTOMLEFT, 0, -(off + lift))
+    b.pres:SetAnchor(BOTTOMRIGHT, b.container, BOTTOMRIGHT, 0, -(off + lift))
+    b.pres:SetHidden(false)
+    b.table:SetHidden(open)
+
+    local by = color_mode(model)
+    b.presBy:SetText("by " .. by)
+    b.presBy:SetHidden(plot_h <= 0)
+    b.presView:SetText(open and "back to the scoreboard" or ((plot_h > 0) and "full view" or "open the chart"))
+    if w >= 470 and plot_h > 0 and not open then
+        b.presInfo:SetText((#model.axes == 1) and "damage only" or table.concat(model.axes, " + "))
+        b.presInfo:SetHidden(false)
+    else
+        b.presInfo:SetHidden(true)
+    end
+
+    if plot_h <= 0 then
+        release(b)
+        return
+    end
+    b.presPlot:ClearAnchors()
+    if open then
+        b.presPlot:SetAnchor(TOPLEFT, b.container, TOPLEFT, 0, 4)
+    else
+        b.presPlot:SetAnchor(TOPLEFT, b.pres, BOTTOMLEFT, 0, 0)
+    end
+    b.presPlot:SetDimensions(pw, plot_h)
+    b.presPlot:SetHidden(false)
+
+    if ST.model == model and ST.H == plot_h and ST.pw == pw and ST.by == by and ST.open == open then
+        if not ST.done and not ST.ticking then start_draw() end
+        return
+    end
+    Prof.enter("tl:presence")
+    release(b)
+    local lay = Presence.fit(model, plot_h, pw)
+    ST.model, ST.lay, ST.H, ST.pw, ST.by, ST.open = model, lay, plot_h, pw, by, open
+    ST.nrect = math.min(lay.rects.n, K.PRESENCE.budget)
+    ST.total = ST.nrect + math.min(lay.lines.n, K.PRESENCE.line_budget)
+    for k = 1, model.nb do
+        col_r[k], col_g[k], col_b[k] = Presence.color(model.bands[k], by == "team")
+    end
+    place_labels(b)
+    place_rounds(b, m)
+    Prof.exit("tl:presence")
+    start_draw()
+end
+
+function W.presence_state() return ST end
