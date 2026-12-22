@@ -25,9 +25,10 @@ local HOVER_MS = 50
 local DRAW_NAME = "BGMeterPresenceDraw"
 local HOVER_NAME = "BGMeterPresenceHover"
 
-local AXIS_LABEL = { damage = "damage", healing = "healing", taken = "taken" }
+local AXIS_LABEL = { damage = "damage", healing = "healing" }
+local INFO_LABEL = { taken = "damage taken" }
 local TIP = "Each band is one player. Its height is that player's share of the fight at that moment:\n"
-    .. "the damage they dealt, the healing they did and the damage they took, with a memory of 45 seconds.\n"
+    .. "the damage they dealt and the healing they did, with a memory of 45 seconds.\n"
     .. "Your team sits at the bottom  ·  the white line parts the teams\n"
     .. "Hover a band or a row for the player  ·  click this bar to swap the scoreboard for the full chart"
 
@@ -229,8 +230,16 @@ local function card_text(k, fx)
         parts[a] = AXIS_LABEL[model.axes[a]] .. " " .. F.abbrev(band.split[model.axes[a]])
     end
     lines[3] = table.concat(parts, "  ·  ")
-    lines[4] = (#model.axes == 1) and "damage only: recorded before healing and damage taken were kept" or nil
-    return table.concat(lines, "\n", 1, lines[4] and 4 or 3)
+    local last = 3
+    for a = 1, #model.info do
+        last = last + 1
+        lines[last] = INFO_LABEL[model.info[a]] .. " " .. F.abbrev(band.info[model.info[a]])
+    end
+    if model.old then
+        last = last + 1
+        lines[last] = "damage only: recorded before healing was kept"
+    end
+    return table.concat(lines, "\n", 1, last)
 end
 
 local function hover_poll()
@@ -401,7 +410,7 @@ function SEC.presence(b, m, w, free, off, rows_h)
     b.presBy:SetHidden(plot_h <= 0)
     b.presView:SetText(open and "back to the scoreboard" or ((plot_h > 0) and "full view" or "open the chart"))
     if w >= 470 and plot_h > 0 and not open then
-        b.presInfo:SetText((#model.axes == 1) and "damage only" or table.concat(model.axes, " + "))
+        b.presInfo:SetText(model.old and "damage only" or table.concat(K.PRESENCE.axes, " + "))
         b.presInfo:SetHidden(false)
     else
         b.presInfo:SetHidden(true)

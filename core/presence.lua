@@ -12,9 +12,26 @@ local function clean(nm)
     return (nm:gsub("%^.*$", ""))
 end
 
+local function increments(series, n, inc)
+    local sum = 0
+    if series then
+        local prev = series[1] or 0
+        for i = 2, n do
+            local v = series[i] or prev
+            if v > prev then
+                if inc then inc[i] = inc[i] + (v - prev) end
+                sum = sum + (v - prev)
+            end
+            prev = v
+        end
+    end
+    return sum
+end
+
 local function collect(m, tl, n)
     local Match = BGMeter.Match
     local axes = K.PRESENCE.axes
+    local notes = K.PRESENCE.info
     local rows = {}
     for _, r in ipairs(m.battle or {}) do
         local nm = r.displayName or r.charName
@@ -32,29 +49,23 @@ local function collect(m, tl, n)
             local inc, split, total = {}, {}, 0
             for i = 1, n do inc[i] = 0 end
             for a = 1, #axes do
-                local series = Match.series_of(rec, axes[a], n)
-                local sum = 0
-                if series then
-                    local prev = series[1] or 0
-                    for i = 2, n do
-                        local v = series[i] or prev
-                        if v > prev then
-                            inc[i] = inc[i] + (v - prev)
-                            sum = sum + (v - prev)
-                        end
-                        prev = v
-                    end
-                end
+                local sum = increments(Match.series_of(rec, axes[a], n), n, inc)
                 if sum > 0 then used[axes[a]] = true end
                 split[axes[a]] = sum
                 total = total + sum
+            end
+            local info = {}
+            for a = 1, #notes do
+                local sum = increments(Match.series_of(rec, notes[a], n), n, nil)
+                if sum > 0 then used[notes[a]] = true end
+                info[notes[a]] = sum
             end
             bands[#bands + 1] = {
                 name = nm, team = team, row = row,
                 classId = row and row.classId or nil,
                 isLocal = (row and row.isLocal) and true or false,
                 first = rec.f or 1,
-                inc = inc, split = split, total = total,
+                inc = inc, split = split, info = info, total = total,
             }
         end
     end
@@ -160,10 +171,15 @@ function Presence.build(m)
     for a = 1, #K.PRESENCE.axes do
         if used[K.PRESENCE.axes[a]] then axes[#axes + 1] = K.PRESENCE.axes[a] end
     end
+    local info = {}
+    for a = 1, #K.PRESENCE.info do
+        if used[K.PRESENCE.info[a]] then info[#info + 1] = K.PRESENCE.info[a] end
+    end
     return {
         n = n, t = t, tspan = math.max(1, t[n] or 1),
         nb = nb, bands = bands, share = share,
-        axes = axes, first = i0, localTeam = localTeam,
+        axes = axes, info = info, old = (#axes <= 1 and #info == 0),
+        first = i0, localTeam = localTeam,
     }
 end
 
