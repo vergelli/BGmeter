@@ -416,6 +416,7 @@ local function sample_players(tl, i, round)
         if nm then
             if not rec then rec = new_player_rec(team); tl.p[nm] = rec end
             rec.d[i] = read_score(e, C.SCORE_TRACKER_TYPE_DAMAGE_DONE, round)
+            if not rec.f then rec.f = i end
             if team and team ~= 0 then rec.tm = team end
         end
         entry_rec[e] = rec or false

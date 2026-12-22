@@ -1,0 +1,291 @@
+BGMeter = BGMeter or {}
+local BGMeter = BGMeter
+
+local K = BGMeter.Constants
+
+local Presence = {}
+
+local LN2 = math.log(2)
+local memo = setmetatable({}, { __mode = "k" })
+
+local function clean(nm)
+    return (nm:gsub("%^.*$", ""))
+end
+
+local function collect(m, tl, n)
+    local Match = BGMeter.Match
+    local axes = K.PRESENCE.axes
+    local rows = {}
+    for _, r in ipairs(m.battle or {}) do
+        local nm = r.displayName or r.charName
+        if nm then rows[clean(nm)] = r end
+    end
+    local names = {}
+    for nm in pairs(tl.p) do names[#names + 1] = nm end
+    table.sort(names)
+    local bands, used = {}, {}
+    for _, nm in ipairs(names) do
+        local rec = tl.p[nm]
+        local row = rows[nm]
+        local team = (row and row.team) or rec.tm
+        if team and team ~= 0 then
+            local inc, split, total = {}, {}, 0
+            for i = 1, n do inc[i] = 0 end
+            for a = 1, #axes do
+                local series = Match.series_of(rec, axes[a], n)
+                local sum = 0
+                if series then
+                    local prev = series[1] or 0
+                    for i = 2, n do
+                        local v = series[i] or prev
+                        if v > prev then
+                            inc[i] = inc[i] + (v - prev)
+                            sum = sum + (v - prev)
+                        end
+                        prev = v
+                    end
+                end
+                if sum > 0 then used[axes[a]] = true end
+                split[axes[a]] = sum
+                total = total + sum
+            end
+            bands[#bands + 1] = {
+                name = nm, team = team, row = row,
+                classId = row and row.classId or nil,
+                isLocal = (row and row.isLocal) and true or false,
+                first = rec.f or 1,
+                inc = inc, split = split, total = total,
+            }
+        end
+    end
+    return bands, used
+end
+
+local function arrange(bands, localTeam)
+    local ctot = {}
+    for b = 1, #bands do
+        local band = bands[b]
+        band.ckey = band.team * 1000 + (band.classId or 0)
+        ctot[band.ckey] = (ctot[band.ckey] or 0) + band.total
+    end
+    for b = 1, #bands do bands[b].ctot = ctot[bands[b].ckey] end
+    table.sort(bands, function(a, z)
+        if a.team ~= z.team then
+            if a.team == localTeam then return true end
+            if z.team == localTeam then return false end
+            return a.team < z.team
+        end
+        if a.ckey ~= z.ckey then
+            if a.ctot ~= z.ctot then return a.ctot > z.ctot end
+            return a.ckey < z.ckey
+        end
+        if a.total ~= z.total then return a.total > z.total end
+        return a.name < z.name
+    end)
+    local b = 1
+    while b <= #bands do
+        local e = b
+        while e < #bands and bands[e + 1].ckey == bands[b].ckey do e = e + 1 end
+        for k = b, e do
+            bands[k].tone = (e == b) and 0 or (-1 + 2 * (k - b) / (e - b))
+        end
+        b = e + 1
+    end
+    local pos = 0
+    for k = 1, #bands do
+        pos = (k > 1 and bands[k - 1].team == bands[k].team) and (pos + 1) or 0
+        bands[k].stripe = (pos % 3) - 1
+    end
+end
+
+function Presence.build(m)
+    local tl = m and m.timeline
+    if not (tl and tl.t and tl.p) then return nil end
+    local n = #tl.t
+    if n < 3 then return nil end
+    local bands, used = collect(m, tl, n)
+    local nb = #bands
+    if nb == 0 then return nil end
+
+    local t = tl.t
+    local i0, i1, grand = nil, nil, 0
+    for i = 1, n do
+        local s = 0
+        for b = 1, nb do s = s + bands[b].inc[i] end
+        if s > 0 then
+            i0 = i0 or i
+            i1 = i
+            grand = grand + s
+        end
+    end
+    if not i0 then return nil end
+
+    local localTeam = m.localTeam
+    for b = 1, nb do
+        if bands[b].isLocal then localTeam = bands[b].team end
+    end
+    arrange(bands, localTeam)
+
+    local half = K.PRESENCE.half_life_s
+    local seconds = math.max(1, (t[i1] - t[i0]) / 1000)
+    local mass0 = (grand / seconds) * half / LN2
+    local here = 0
+    for b = 1, nb do
+        if bands[b].first <= i0 then here = here + 1 end
+    end
+    local level, share = {}, {}
+    for b = 1, nb do
+        level[b] = (bands[b].first <= i0) and (mass0 / here) or 0
+        share[b] = {}
+        bands[b].peak, bands[b].peakAt = 0, 1
+    end
+    for i = 1, n do
+        if i == i0 then
+            for b = 1, nb do level[b] = level[b] + bands[b].inc[i] end
+        elseif i > i0 then
+            local keep = 2 ^ (-((t[i] - t[i - 1]) / 1000) / half)
+            for b = 1, nb do level[b] = level[b] * keep + bands[b].inc[i] end
+        end
+        local sum = 0
+        for b = 1, nb do sum = sum + level[b] end
+        for b = 1, nb do
+            local v = level[b] / sum
+            share[b][i] = v
+            if i >= i0 and v > bands[b].peak then bands[b].peak, bands[b].peakAt = v, i end
+        end
+    end
+    for b = 1, nb do bands[b].inc = nil end
+
+    local axes = {}
+    for a = 1, #K.PRESENCE.axes do
+        if used[K.PRESENCE.axes[a]] then axes[#axes + 1] = K.PRESENCE.axes[a] end
+    end
+    return {
+        n = n, t = t, tspan = math.max(1, t[n] or 1),
+        nb = nb, bands = bands, share = share,
+        axes = axes, first = i0, localTeam = localTeam,
+    }
+end
+
+function Presence.model(m)
+    if not m then return nil end
+    local hit = memo[m]
+    local n = m.timeline and m.timeline.t and #m.timeline.t or 0
+    if hit and hit.n == n then return hit.model or nil end
+    local model = Presence.build(m)
+    memo[m] = { n = n, model = model or false }
+    return model
+end
+
+function Presence.forget(m)
+    if m then memo[m] = nil end
+end
+
+local function bracket(t, n, j, tt)
+    while j < n and t[j] < tt do j = j + 1 end
+    local j0 = (j > 1) and (j - 1) or 1
+    local u = 0
+    if t[j] ~= t[j0] then
+        u = (tt - t[j0]) / (t[j] - t[j0])
+        if u < 0 then u = 0 elseif u > 1 then u = 1 end
+    end
+    return j, j0, u
+end
+
+function Presence.layout(model, cols, H)
+    local nb, n, t, tspan = model.nb, model.n, model.t, model.tspan
+    local share, bands = model.share, model.bands
+    local stride = nb + 1
+    local edges = {}
+    local rects = { n = 0, b = {}, c0 = {}, c1 = {}, y0 = {}, y1 = {} }
+    local lines = { n = 0, c0 = {}, c1 = {}, y = {} }
+    local run_c, run_y0, run_y1 = {}, {}, {}
+    local line_c, line_y = {}, {}
+
+    local function close_rect(k, last)
+        local i = rects.n + 1
+        rects.n = i
+        rects.b[i], rects.c0[i], rects.c1[i] = k, run_c[k], last
+        rects.y0[i], rects.y1[i] = run_y0[k], run_y1[k]
+        run_c[k] = nil
+    end
+    local function close_line(k, last)
+        local i = lines.n + 1
+        lines.n = i
+        lines.c0[i], lines.c1[i], lines.y[i] = line_c[k], last, line_y[k]
+        line_c[k] = nil
+    end
+
+    local j = 1
+    for c = 1, cols do
+        local j0, u
+        j, j0, u = bracket(t, n, j, (c - 0.5) / cols * tspan)
+        local base = (c - 1) * stride
+        local acc, y0 = 0, 0
+        edges[base + 1] = 0
+        for k = 1, nb do
+            local s = share[k]
+            acc = acc + s[j0] * (1 - u) + s[j] * u
+            local y1 = (k == nb) and H or math.floor(acc * H + 0.5)
+            if y1 < y0 then y1 = y0 elseif y1 > H then y1 = H end
+            edges[base + k + 1] = y1
+            if run_c[k] and (run_y0[k] ~= y0 or run_y1[k] ~= y1) then close_rect(k, c - 1) end
+            if not run_c[k] and y1 > y0 then run_c[k], run_y0[k], run_y1[k] = c, y0, y1 end
+            if k < nb and bands[k].team ~= bands[k + 1].team then
+                if line_c[k] and line_y[k] ~= y1 then close_line(k, c - 1) end
+                if not line_c[k] and y1 > 0 and y1 < H then line_c[k], line_y[k] = c, y1 end
+            end
+            y0 = y1
+        end
+    end
+    for k = 1, nb do
+        if run_c[k] then close_rect(k, cols) end
+        if line_c[k] then close_line(k, cols) end
+    end
+    return { cols = cols, H = H, nb = nb, stride = stride, edges = edges, rects = rects, lines = lines }
+end
+
+function Presence.fit(model, H)
+    local P = K.PRESENCE
+    local lay
+    for i = 1, #P.columns do
+        lay = Presence.layout(model, P.columns[i], H)
+        if lay.rects.n <= P.budget and lay.lines.n <= P.line_budget then return lay end
+    end
+    return lay
+end
+
+function Presence.hit(lay, fx, fy)
+    if not lay or fx < 0 or fx >= 1 or fy < 0 or fy >= 1 then return nil end
+    local c = math.floor(fx * lay.cols) + 1
+    local y = (1 - fy) * lay.H
+    local base = (c - 1) * lay.stride
+    for k = 1, lay.nb do
+        if y >= lay.edges[base + k] and y < lay.edges[base + k + 1] then return k end
+    end
+    return nil
+end
+
+function Presence.share_at(model, k, tt)
+    local j, j0, u = bracket(model.t, model.n, 1, tt)
+    local s = model.share[k]
+    return s[j0] * (1 - u) + s[j] * u
+end
+
+function Presence.color(band, by_team)
+    local base
+    local tone = band.tone or 0
+    if by_team then
+        base = BGMeter.Plot.style.team_color(band.team)
+        tone = band.stripe or 0
+    else
+        base = K.COLOR.class[band.classId or 0] or K.COLOR.class_unknown
+    end
+    local f = K.PRESENCE.tone_step * tone
+    if f < 0 then
+        return base[1] * (1 + f), base[2] * (1 + f), base[3] * (1 + f)
+    end
+    return base[1] + (1 - base[1]) * f, base[2] + (1 - base[2]) * f, base[3] + (1 - base[3]) * f
+end
+
+BGMeter.Presence = Presence
