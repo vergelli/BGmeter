@@ -395,6 +395,7 @@ Match.SERIES = {
 Match.COUNTERS = {
     { stat = "kills",        key = "k",  counter = "SCORE_TRACKER_TYPE_KILL" },
     { stat = "deaths",       key = "x",  counter = "SCORE_TRACKER_TYPE_DEATH" },
+    { stat = "killStreak",   key = "ks", counter = "SCORE_TRACKER_TYPE_KILL_STREAK" },
     { stat = "caps",         key = "c",  counter = "SCORE_TRACKER_TYPE_FLAG_CAPTURED",           objective = true },
     { stat = "defPts",       key = "f",  counter = "SCORE_TRACKER_TYPE_CAPTURE_DEFENSE_POINTS",  objective = true },
     { stat = "carried",      key = "ct", counter = "SCORE_TRACKER_TYPE_FLAG_CARRIED_TIME",       objective = true },

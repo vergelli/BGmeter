@@ -863,7 +863,7 @@ function Capture.on_reward_track(_, rewardTrackType, _trackId, prevTier, newTier
     end
 end
 
-function Capture.on_kill(_, killedChar, killedDisp, killedTeam, killerChar, killerDisp, killerTeam, killType)
+function Capture.on_kill(_, killedChar, killedDisp, killedTeam, killerChar, killerDisp, killerTeam, killType, abilityId)
     if not active or not active.killfeed then return end
     local A = BGMeter.zenimax.api
     local killer = clean_name(killerDisp or killerChar)
@@ -886,6 +886,7 @@ function Capture.on_kill(_, killedChar, killedDisp, killedTeam, killerChar, kill
         kt = killerTeam, dt = killedTeam,
         ty = killType,
     }
+    if type(abilityId) == "number" and abilityId > 0 then entry.ab = abilityId end
     if kind then
         local px, py = safe(A.get_map_player_position, "player")
         local qx, qy = q(px), q(py)
