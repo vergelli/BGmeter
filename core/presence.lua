@@ -12,26 +12,7 @@ local function clean(nm)
     return (nm:gsub("%^.*$", ""))
 end
 
-local function increments(series, n, inc)
-    local sum = 0
-    if series then
-        local prev = series[1] or 0
-        for i = 2, n do
-            local v = series[i] or prev
-            if v > prev then
-                if inc then inc[i] = inc[i] + (v - prev) end
-                sum = sum + (v - prev)
-            end
-            prev = v
-        end
-    end
-    return sum
-end
-
-local function collect(m, tl, n)
-    local Match = BGMeter.Match
-    local axes = K.PRESENCE.axes
-    local notes = K.PRESENCE.info
+local function roster(m, tl)
     local rows = {}
     for _, r in ipairs(m.battle or {}) do
         local nm = r.displayName or r.charName
@@ -40,36 +21,107 @@ local function collect(m, tl, n)
     local names = {}
     for nm in pairs(tl.p) do names[#names + 1] = nm end
     table.sort(names)
-    local bands, used = {}, {}
+    local bands = {}
     for _, nm in ipairs(names) do
         local rec = tl.p[nm]
         local row = rows[nm]
         local team = (row and row.team) or rec.tm
         if team and team ~= 0 then
-            local inc, split, total = {}, {}, 0
-            for i = 1, n do inc[i] = 0 end
-            for a = 1, #axes do
-                local sum = increments(Match.series_of(rec, axes[a], n), n, inc)
-                if sum > 0 then used[axes[a]] = true end
-                split[axes[a]] = sum
-                total = total + sum
-            end
-            local info = {}
-            for a = 1, #notes do
-                local sum = increments(Match.series_of(rec, notes[a], n), n, nil)
-                if sum > 0 then used[notes[a]] = true end
-                info[notes[a]] = sum
-            end
             bands[#bands + 1] = {
-                name = nm, team = team, row = row,
+                name = nm, team = team, row = row, rec = rec,
                 classId = row and row.classId or nil,
                 isLocal = (row and row.isLocal) and true or false,
                 first = rec.f or 1,
-                inc = inc, split = split, info = info, total = total,
+                split = {},
             }
         end
     end
-    return bands, used
+    return bands
+end
+
+local function gather(bands, stat, n, any)
+    local Match = BGMeter.Match
+    local def = Match.counter_def(stat)
+    local part = { dense = {}, idx = {}, val = {}, cnt = {}, tot = {}, sum = 0, max = 0 }
+    for b = 1, #bands do
+        local rec = bands[b].rec
+        local total = 0
+        if def then
+            local packed = rec.q and rec.q[def.key]
+            if packed then
+                local idx, val, cnt = Match.sparse_events(packed)
+                part.idx[b], part.val[b], part.cnt[b] = idx, val, cnt
+                local prev = 0
+                for e = 1, cnt do
+                    local i, v = idx[e], val[e]
+                    if i > 1 and i <= n and v > prev then
+                        total = total + (v - prev)
+                        any[i] = true
+                    end
+                    prev = v
+                end
+            end
+        else
+            local series = Match.series_of(rec, stat, n)
+            if series then
+                part.dense[b] = series
+                local prev = series[1] or 0
+                for i = 2, n do
+                    local v = series[i] or prev
+                    if v > prev then
+                        total = total + (v - prev)
+                        any[i] = true
+                    end
+                    prev = v
+                end
+            end
+        end
+        part.tot[b] = total
+        part.sum = part.sum + total
+        if total > part.max then part.max = total end
+    end
+    return part
+end
+
+local function add_levels(lev, part, b, coef, seed, n, i0, keep)
+    local out = lev[b]
+    local level = seed
+    local series = part.dense[b]
+    if series then
+        local prev = series[1] or 0
+        for i = 1, n do
+            local inc = 0
+            if i > 1 then
+                local v = series[i] or prev
+                if v > prev then inc = v - prev end
+                prev = v
+            end
+            if i == i0 then
+                level = level + inc
+            elseif i > i0 then
+                level = level * keep[i] + inc
+            end
+            out[i] = out[i] + coef * level
+        end
+        return
+    end
+    local idx, val, cnt = part.idx[b], part.val[b], part.cnt[b] or 0
+    local e, prev = 1, 0
+    for i = 1, n do
+        local inc = 0
+        while e <= cnt and idx[e] <= i do
+            local v = val[e]
+            if idx[e] == i and i > 1 and v > prev then inc = inc + (v - prev) end
+            prev = v
+            e = e + 1
+        end
+        if i == i0 then
+            level = level + inc
+        elseif i > i0 then
+            level = level * keep[i] + inc
+        end
+        out[i] = out[i] + coef * level
+    end
 end
 
 local function arrange(bands, localTeam)
@@ -114,72 +166,156 @@ function Presence.build(m)
     if not (tl and tl.t and tl.p) then return nil end
     local n = #tl.t
     if n < 3 then return nil end
-    local bands, used = collect(m, tl, n)
+    local P = K.PRESENCE
+    local Profile = BGMeter.Profile
+    local bands = roster(m, tl)
     local nb = #bands
     if nb == 0 then return nil end
 
+    local any = {}
+    local vars = {}
+    for a = 1, #P.variables do
+        local name = P.variables[a]
+        local parts = {}
+        if name == "objective" then
+            local fields = Profile and Profile.objective_fields(Profile.mode_key(m)) or nil
+            for f = 1, #(fields or {}) do
+                local part = gather(bands, fields[f], n, any)
+                if part.max > 0 then parts[#parts + 1] = part end
+            end
+        else
+            local part = gather(bands, name, n, any)
+            if part.max > 0 then parts[1] = part end
+        end
+        if #parts > 0 then
+            local top = 0
+            for b = 1, nb do
+                local v = 0
+                for f = 1, #parts do v = v + parts[f].tot[b] / parts[f].max end
+                v = v / #parts
+                bands[b].split[name] = (name == "objective") and v or parts[1].tot[b]
+                if v > top then top = v end
+            end
+            if name == "objective" then
+                for b = 1, nb do bands[b].split[name] = bands[b].split[name] / top end
+            end
+            vars[#vars + 1] = { name = name, parts = parts, top = top }
+        end
+    end
+    if #vars == 0 then return nil end
+
     local t = tl.t
-    local i0, i1, grand = nil, nil, 0
+    local i0, i1
     for i = 1, n do
-        local s = 0
-        for b = 1, nb do s = s + bands[b].inc[i] end
-        if s > 0 then
+        if any[i] then
             i0 = i0 or i
             i1 = i
-            grand = grand + s
         end
     end
     if not i0 then return nil end
+
+    local half = P.half_life_s
+    local q = P.exponent
+    local seconds = math.max(1, (t[i1] - t[i0]) / 1000)
+    local keep = { 1 }
+    for i = 2, n do keep[i] = 2 ^ (-((t[i] - t[i - 1]) / 1000) / half) end
+    local here = 0
+    for b = 1, nb do
+        if bands[b].first <= i0 then here = here + 1 end
+    end
+
+    local lev, acc = {}, {}
+    for b = 1, nb do
+        lev[b], acc[b] = {}, {}
+        for i = 1, n do acc[b][i] = 0 end
+    end
+    for a = 1, #vars do
+        local var = vars[a]
+        for b = 1, nb do
+            local out = lev[b]
+            for i = 1, n do out[i] = 0 end
+        end
+        for f = 1, #var.parts do
+            local part = var.parts[f]
+            local coef = 1 / (part.max * #var.parts * var.top)
+            local seed = (here > 0) and ((part.sum / seconds) * half / LN2 / here) or 0
+            for b = 1, nb do
+                add_levels(lev, part, b, coef, (bands[b].first <= i0) and seed or 0, n, i0, keep)
+            end
+        end
+        for b = 1, nb do
+            local out, sum = lev[b], acc[b]
+            for i = 1, n do sum[i] = sum[i] + out[i] ^ q end
+        end
+    end
+
+    local inv = 1 / q
+    for b = 1, nb do
+        bands[b].peak, bands[b].peakAt, bands[b].total = 0, 1, 0
+    end
+    for i = 1, n do
+        local sum = 0
+        for b = 1, nb do
+            local v = acc[b][i] ^ inv
+            acc[b][i] = v
+            sum = sum + v
+        end
+        for b = 1, nb do
+            local v = (sum > 0) and (acc[b][i] / sum) or (1 / nb)
+            acc[b][i] = v
+            if i >= i0 then
+                local band = bands[b]
+                band.total = band.total + v
+                if v > band.peak then band.peak, band.peakAt = v, i end
+            end
+        end
+    end
+    local span = n - i0 + 1
+    for b = 1, nb do
+        local band = bands[b]
+        band.mean = band.total / span
+        band.sh, band.rec = acc[b], nil
+    end
 
     local localTeam = m.localTeam
     for b = 1, nb do
         if bands[b].isLocal then localTeam = bands[b].team end
     end
     arrange(bands, localTeam)
-
-    local half = K.PRESENCE.half_life_s
-    local seconds = math.max(1, (t[i1] - t[i0]) / 1000)
-    local mass0 = (grand / seconds) * half / LN2
-    local here = 0
+    local share, axes = {}, {}
     for b = 1, nb do
-        if bands[b].first <= i0 then here = here + 1 end
+        share[b], bands[b].sh = bands[b].sh, nil
     end
-    local level, share = {}, {}
-    for b = 1, nb do
-        level[b] = (bands[b].first <= i0) and (mass0 / here) or 0
-        share[b] = {}
-        bands[b].peak, bands[b].peakAt = 0, 1
-    end
-    for i = 1, n do
-        if i == i0 then
-            for b = 1, nb do level[b] = level[b] + bands[b].inc[i] end
-        elseif i > i0 then
-            local keep = 2 ^ (-((t[i] - t[i - 1]) / 1000) / half)
-            for b = 1, nb do level[b] = level[b] * keep + bands[b].inc[i] end
-        end
-        local sum = 0
-        for b = 1, nb do sum = sum + level[b] end
-        for b = 1, nb do
-            local v = level[b] / sum
-            share[b][i] = v
-            if i >= i0 and v > bands[b].peak then bands[b].peak, bands[b].peakAt = v, i end
-        end
-    end
-    for b = 1, nb do bands[b].inc = nil end
-
-    local axes = {}
-    for a = 1, #K.PRESENCE.axes do
-        if used[K.PRESENCE.axes[a]] then axes[#axes + 1] = K.PRESENCE.axes[a] end
-    end
-    local info = {}
-    for a = 1, #K.PRESENCE.info do
-        if used[K.PRESENCE.info[a]] then info[#info + 1] = K.PRESENCE.info[a] end
-    end
+    for a = 1, #vars do axes[a] = vars[a].name end
     return {
         n = n, t = t, tspan = math.max(1, t[n] or 1),
         nb = nb, bands = bands, share = share,
-        axes = axes, info = info, old = (#axes <= 1 and #info == 0),
+        axes = axes, old = (#axes == 1 and axes[1] == "damage"),
         first = i0, localTeam = localTeam,
+    }
+end
+
+function Presence.digest(m)
+    local now = BGMeter.zenimax.api.now_ms
+    local t0 = now and now() or 0
+    local kb0 = collectgarbage("count")
+    local model = Presence.model(m)
+    if not model then return nil end
+    local players = {}
+    for b = 1, model.nb do
+        local band = model.bands[b]
+        players[band.name] = {
+            a = math.floor(band.mean * 1000 + 0.5),
+            k = math.floor(band.peak * 1000 + 0.5),
+            i = band.peakAt,
+        }
+    end
+    return {
+        v = 1, q = K.PRESENCE.exponent, h = K.PRESENCE.half_life_s,
+        vars = table.concat(model.axes, ","), n = model.n, first = model.first,
+        ms = (now and now() or 0) - t0,
+        kb = math.floor(collectgarbage("count") - kb0 + 0.5),
+        p = players,
     }
 end
 
