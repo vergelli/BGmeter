@@ -944,6 +944,10 @@ function Capture.finalize()
     Match.derive(active)
     local balOk, bal = pcall(Match.balance, active)
     if balOk and bal then active.bal = bal.score end
+    Prof.enter("cap:finalize.presence")
+    local presOk, digest = pcall(BGMeter.Presence.digest, active)
+    if presOk and digest then active.pz = digest end
+    Prof.exit("cap:finalize.presence")
 
     local tl = active.timeline
     Val.cap("score", #tl.t, MAX_SCORE_SAMPLES)

@@ -51,8 +51,8 @@ K.COLOR = {
 
 K.PRESENCE = {
     half_life_s = 45,
-    axes        = { "damage", "healing" },
-    info        = { "taken" },
+    variables   = { "damage", "kills", "assists", "healing", "taken", "objective" },
+    exponent    = 2,
     columns     = { 243, 162, 122, 97, 81 },
     budget      = 2048,
     line_budget = 500,

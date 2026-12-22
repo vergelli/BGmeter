@@ -50,12 +50,31 @@ local function make_player_series(m)
     local n = #tl.t
     tl.p = {}
     for i, r in ipairs(m.battle) do
-        tl.p[r.displayName] = {
+        local rec = {
             tm = r.team, f = 1,
             s  = Match.pack_series(spread(r.damage or 0, n, i), n),
             sh = Match.pack_series(spread(r.healing or 0, n, i + 40), n),
             st = Match.pack_series(spread(r.taken or 0, n, i + 80), n),
+            sa = Match.pack_series(spread(r.assists or 0, n, i + 120), n),
         }
+        for k, def in ipairs(Match.COUNTERS) do
+            local total = r[def.stat] or 0
+            if total > 0 then
+                local arr = spread(total, n, i + 160 + k * 7)
+                local idx, val, cnt, prev = {}, {}, 0, 0
+                for s = 1, n do
+                    if arr[s] ~= prev then
+                        cnt = cnt + 1
+                        idx[cnt], val[cnt], prev = s, arr[s], arr[s]
+                    end
+                end
+                if cnt > 0 then
+                    rec.q = rec.q or {}
+                    rec.q[def.key] = Match.pack_sparse(idx, val, cnt)
+                end
+            end
+        end
+        tl.p[r.displayName] = rec
     end
 end
 

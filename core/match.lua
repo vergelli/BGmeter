@@ -468,6 +468,31 @@ function Match.unpack_sparse(packed, n)
     return out
 end
 
+function Match.sparse_events(packed)
+    local s = type(packed) == "string" and packed or table.concat(packed or {})
+    local idx, val, n, i, v = {}, {}, 0, 0, 0
+    local index = true
+    for tok in (s .. ","):gmatch("([^,]*),") do
+        local d = tonumber(tok) or 0
+        if index then
+            i = i + d
+        else
+            v = v + d
+            n = n + 1
+            idx[n], val[n] = i, v
+        end
+        index = not index
+    end
+    return idx, val, n
+end
+
+function Match.counter_def(stat)
+    for k = 1, #Match.COUNTERS do
+        if Match.COUNTERS[k].stat == stat then return Match.COUNTERS[k] end
+    end
+    return nil
+end
+
 function Match.pack_series(arr, n)
     local parts, prev = {}, 0
     for i = 1, n do

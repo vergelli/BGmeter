@@ -25,10 +25,10 @@ local HOVER_MS = 50
 local DRAW_NAME = "BGMeterPresenceDraw"
 local HOVER_NAME = "BGMeterPresenceHover"
 
-local AXIS_LABEL = { damage = "damage", healing = "healing" }
-local INFO_LABEL = { taken = "damage taken" }
-local TIP = "Each band is one player. Its height is that player's share of the fight at that moment:\n"
-    .. "the damage they dealt and the healing they did, with a memory of 45 seconds.\n"
+local AXIS_LABEL = { damage = "damage", kills = "kills", assists = "assists", healing = "healing", taken = "taken", objective = "objective" }
+local TIP = "Each band is one player. Its height is that player's share of the match at that moment,\n"
+    .. "from six things weighed the same: damage, kills, assists, healing, damage taken and the objective.\n"
+    .. "In each one the best player of the match counts as one. Memory of 45 seconds.\n"
     .. "Your team sits at the bottom  ·  the white line parts the teams\n"
     .. "Hover a band or a row for the player  ·  click this bar to swap the scoreboard for the full chart"
 
@@ -226,18 +226,21 @@ local function card_text(k, fx)
     lines[2] = string.format("%d%% of the fight here  ·  peak %d%% at %s",
         math.floor(Presence.share_at(model, k, tt) * 100 + 0.5), math.floor(band.peak * 100 + 0.5), F.duration(model.t[band.peakAt]))
     for a = #parts, 1, -1 do parts[a] = nil end
+    local last, np = 2, 0
     for a = 1, #model.axes do
-        parts[a] = AXIS_LABEL[model.axes[a]] .. " " .. F.abbrev(band.split[model.axes[a]])
-    end
-    lines[3] = table.concat(parts, "  ·  ")
-    local last = 3
-    for a = 1, #model.info do
-        last = last + 1
-        lines[last] = INFO_LABEL[model.info[a]] .. " " .. F.abbrev(band.info[model.info[a]])
+        local name = model.axes[a]
+        local v = band.split[name] or 0
+        np = np + 1
+        parts[np] = AXIS_LABEL[name] .. " " .. ((name == "objective") and (math.floor(v * 100 + 0.5) .. "%") or F.abbrev(v))
+        if np == 3 or a == #model.axes then
+            last = last + 1
+            lines[last] = table.concat(parts, "  ·  ", 1, np)
+            np = 0
+        end
     end
     if model.old then
         last = last + 1
-        lines[last] = "damage only: recorded before healing was kept"
+        lines[last] = "damage only: recorded before the other counters were kept"
     end
     return table.concat(lines, "\n", 1, last)
 end
@@ -410,7 +413,7 @@ function SEC.presence(b, m, w, free, off, rows_h)
     b.presBy:SetHidden(plot_h <= 0)
     b.presView:SetText(open and "back to the scoreboard" or ((plot_h > 0) and "full view" or "open the chart"))
     if w >= 470 and plot_h > 0 and not open then
-        b.presInfo:SetText(model.old and "damage only" or table.concat(K.PRESENCE.axes, " + "))
+        b.presInfo:SetText(model.old and "damage only" or (#model.axes .. " variables"))
         b.presInfo:SetHidden(false)
     else
         b.presInfo:SetHidden(true)
