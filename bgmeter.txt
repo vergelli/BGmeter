@@ -43,6 +43,7 @@ core/standing.lua
 core/awards.lua
 core/records.lua
 core/profile.lua
+core/presence.lua
 core/session.lua
 core/ava.lua
 core/mock.lua
