@@ -35,6 +35,11 @@ local function presize(t, n)
     return t
 end
 
+local MAX_ENTRIES = 32
+local entry_rec = presize({}, MAX_ENTRIES)
+local entry_n = 0
+local extra_type = {}
+
 local function safe(fn, ...)
     if type(fn) ~= "function" then return nil end
     local ok, a, b, c, d = pcall(fn, ...)
@@ -389,20 +394,43 @@ function Capture.on_murderball(_, keepId, objectiveId, ctx, name, controlEvent, 
         tostring(pinType), tostring(keepId), tostring(objectiveId))
 end
 
+local function new_player_rec(team)
+    local S = BGMeter.Match.SERIES
+    local rec = { d = presize({}, MAX_SCORE_SAMPLES) }
+    for k = 1, #S do rec[S[k].raw] = presize({}, MAX_SCORE_SAMPLES) end
+    if team and team ~= 0 then rec.tm = team end
+    return rec
+end
+
 local function sample_players(tl, i, round)
     local A = BGMeter.zenimax.api
     local C = BGMeter.zenimax.constants
+    entry_n = 0
     local n = safe(A.get_num_entries, round) or 0
     if n <= 0 then return end
     tl.p = tl.p or {}
     for e = 1, n do
         local charName, displayName, team = safe(A.get_entry_info, e, round)
         local nm = clean_name(displayName or charName)
+        local rec = nm and tl.p[nm]
         if nm then
-            local rec = tl.p[nm]
-            if not rec then rec = { d = presize({}, MAX_SCORE_SAMPLES) }; tl.p[nm] = rec end
+            if not rec then rec = new_player_rec(team); tl.p[nm] = rec end
             rec.d[i] = read_score(e, C.SCORE_TRACKER_TYPE_DAMAGE_DONE, round)
             if team and team ~= 0 then rec.tm = team end
+        end
+        entry_rec[e] = rec or false
+    end
+    entry_n = n
+end
+
+local function sample_extras(i, round)
+    local S = BGMeter.Match.SERIES
+    for e = 1, entry_n do
+        local rec = entry_rec[e]
+        if rec then
+            for k = 1, #S do
+                rec[S[k].raw][i] = read_score(e, extra_type[k], round)
+            end
         end
     end
 end
@@ -509,7 +537,7 @@ local function discover_roster()
             local charName, displayName, team = safe(A.get_entry_info, e, round)
             local nm = clean_name(displayName or charName)
             if nm and not tl.p[nm] then
-                tl.p[nm] = { d = presize({}, MAX_SCORE_SAMPLES), tm = (team and team ~= 0) and team or nil }
+                tl.p[nm] = new_player_rec(team)
             end
         end
     end
@@ -646,6 +674,12 @@ local function sample_scores()
         if not ok then
             tl.p_off = true
             BGMeter.Log.debug("player sampling disabled for this match: %s", tostring(err))
+        elseif not tl.x_off then
+            local okx, errx = pcall(sample_extras, i, round)
+            if not okx then
+                tl.x_off = true
+                BGMeter.Log.debug("extra counters disabled for this match: %s", tostring(errx))
+            end
         end
     end
 end
@@ -707,6 +741,9 @@ function Capture.begin()
     obj_last = {}
     relic_lookup = {}
     caps_snap = {}
+    for k = 1, #Match.SERIES do
+        extra_type[k] = BGMeter.zenimax.constants[Match.SERIES[k].counter]
+    end
 
     baseline = {
         ap  = safe(A.get_alliance_points) or 0,

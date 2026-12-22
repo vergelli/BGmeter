@@ -93,6 +93,18 @@ function Val.finite(label, t)
     walk(label, t, 0, { [t] = true }, { n = MAX_NODES })
 end
 
+local function check_series(label, nm, key, raw, n)
+    local Match = BGMeter.Match
+    local back = Match.unpack_series(Match.pack_series(raw, n), n)
+    for i = 1, n do
+        local a, b = raw[i] or 0, back[i] or 0
+        if math.abs(a - b) > 1 then
+            Val.fail("codec." .. label, string.format("%s.%s[%d] %s vs %s", tostring(nm), key, i, tostring(a), tostring(b)))
+            return
+        end
+    end
+end
+
 function Val.roundtrip(label, m)
     local Match = BGMeter.Match
     local tl = m and m.timeline
@@ -101,16 +113,15 @@ function Val.roundtrip(label, m)
     local checked = 0
     for nm, rec in pairs(tl.p or {}) do
         if type(rec.d) == "table" then
-            local packed = Match.pack_series(rec.d, n)
-            local back = Match.unpack_series(packed, n)
-            for i = 1, n do
-                local a, b = rec.d[i] or 0, back[i] or 0
-                if math.abs(a - b) > 1 then
-                    Val.fail("codec." .. label, string.format("%s[%d] %s vs %s", tostring(nm), i, tostring(a), tostring(b)))
-                    break
-                end
-            end
+            check_series(label, nm, "d", rec.d, n)
             checked = checked + 1
+        end
+        for k = 1, #Match.SERIES do
+            local raw = rec[Match.SERIES[k].raw]
+            if type(raw) == "table" then
+                check_series(label, nm, Match.SERIES[k].raw, raw, n)
+                checked = checked + 1
+            end
         end
     end
     if tl.mt and type(tl.mx) == "table" and type(tl.mx[1]) == "number" then
