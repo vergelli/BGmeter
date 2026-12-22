@@ -124,6 +124,25 @@ function Val.roundtrip(label, m)
             end
         end
     end
+    if type(tl.ev) == "table" and (tl.ev.n or 0) > 0 then
+        local idx, val = Match.counter_lists(tl.ev)
+        for slot, li in pairs(idx) do
+            local vl = val[slot]
+            local back = Match.unpack_sparse(Match.pack_sparse(li, vl, #li), n)
+            local e, cur = 1, 0
+            for i = 1, n do
+                while e <= #li and li[e] <= i do
+                    cur = vl[e]
+                    e = e + 1
+                end
+                if math.abs((back[i] or 0) - cur) > 1 then
+                    Val.fail("codec." .. label, string.format("counter %d[%d] %s vs %s", slot, i, tostring(back[i]), tostring(cur)))
+                    break
+                end
+            end
+            checked = checked + 1
+        end
+    end
     if tl.mt and type(tl.mx) == "table" and type(tl.mx[1]) == "number" then
         local mn = #tl.mt
         local back = Match.unpack_series(Match.pack_series(tl.mx, mn), mn)
