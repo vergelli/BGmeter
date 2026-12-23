@@ -1511,6 +1511,21 @@ function Match.in_play(m, t)
     return false
 end
 
+function Match.pauses(m, span)
+    local runs = m and m.runs
+    if not runs or #runs == 0 or not span or span <= 0 then return nil end
+    local out, at = {}, 0
+    for _, r in ipairs(runs) do
+        local a = math.min(r.a or 0, span)
+        if a > at then out[#out + 1] = { a = at, b = a } end
+        local b = math.min(r.b or span, span)
+        if b > at then at = b end
+    end
+    if at < span then out[#out + 1] = { a = at, b = span } end
+    if #out == 0 then return nil end
+    return out
+end
+
 function Match.surrender(m, geo)
     if not m then return nil end
     local out = { spawn = nil, base = nil, stopped = { n = 0, of = 0, at = nil } }
