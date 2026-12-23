@@ -53,6 +53,7 @@ K.PRESENCE = {
     half_life_s = 45,
     variables   = { "damage", "kills", "assists", "healing", "taken", "objective" },
     exponent    = 2,
+    contrast    = 1,
     columns     = { 324, 243, 162, 122, 97, 81 },
     budget      = 4096,
     line_budget = 500,

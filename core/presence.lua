@@ -7,6 +7,16 @@ local Presence = {}
 
 local LN2 = math.log(2)
 local memo = setmetatable({}, { __mode = "k" })
+local trial
+
+function Presence.contrast()
+    return trial or K.PRESENCE.contrast or 1
+end
+
+function Presence.try_contrast(g)
+    trial = g
+    for m in pairs(memo) do memo[m] = nil end
+end
 
 local function clean(nm)
     return (nm:gsub("%^.*$", ""))
@@ -216,6 +226,7 @@ function Presence.build(m)
 
     local half = P.half_life_s
     local q = P.exponent
+    local g = Presence.contrast()
     local seconds = math.max(1, (t[i1] - t[i0]) / 1000)
     local keep = { 1 }
     for i = 2, n do keep[i] = 2 ^ (-((t[i] - t[i - 1]) / 1000) / half) end
@@ -257,6 +268,7 @@ function Presence.build(m)
         local sum = 0
         for b = 1, nb do
             local v = acc[b][i] ^ inv
+            if g ~= 1 then v = v ^ g end
             acc[b][i] = v
             sum = sum + v
         end
@@ -291,7 +303,7 @@ function Presence.build(m)
         n = n, t = t, tspan = math.max(1, t[n] or 1),
         nb = nb, bands = bands, share = share,
         axes = axes, old = (#axes == 1 and axes[1] == "damage"),
-        first = i0, localTeam = localTeam,
+        first = i0, localTeam = localTeam, contrast = g,
     }
 end
 
@@ -311,7 +323,7 @@ function Presence.digest(m)
         }
     end
     return {
-        v = 1, q = K.PRESENCE.exponent, h = K.PRESENCE.half_life_s,
+        v = 1, q = K.PRESENCE.exponent, h = K.PRESENCE.half_life_s, g = model.contrast,
         vars = table.concat(model.axes, ","), n = model.n, first = model.first,
         ms = (now and now() or 0) - t0,
         kb = math.floor(collectgarbage("count") - kb0 + 0.5),
