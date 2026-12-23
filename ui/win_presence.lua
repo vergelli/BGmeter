@@ -656,6 +656,135 @@ function W.presence_probe(arg)
     return out
 end
 
+local REPORT_KEEP = 24
+
+local function model_report(m)
+    local out = {}
+    local function add(fmt, ...)
+        out[#out + 1] = (select("#", ...) > 0) and string.format(fmt, ...) or fmt
+    end
+    local KP = K.PRESENCE
+    local A = BGMeter.zenimax.api
+    add("--- model  ·  BGmeter %s  ·  api %s ---", tostring(K.VERSION), tostring(A.get_api_version and A.get_api_version() or "?"))
+    add("constants: %s  ·  exponent %s  ·  contrast %s, in use %s  ·  half-life %s s",
+        table.concat(KP.variables, ","), tostring(KP.exponent), tostring(KP.contrast), tostring(Presence.contrast()), tostring(KP.half_life_s))
+    add("controls in this client: polygon %s  ·  canvas %s  ·  composite %s",
+        tostring(CT_POLYGON ~= nil), tostring(CT_CANVAS ~= nil), tostring(CT_TEXTURECOMPOSITE ~= nil))
+    local model = m and Presence.model(m)
+    if not model then
+        add("no match on screen with a chart")
+        return out
+    end
+    local nb = model.nb
+    local even = 1 / nb
+    add("match %s  ·  %s  ·  result %s  ·  %d bands  ·  %d samples, first %d  ·  %s  ·  my team %s",
+        tostring(m.capturedAt), tostring(BGMeter.Profile.mode_key(m)), tostring(m.result), nb, model.n, model.first,
+        F.duration(model.tspan), tostring(model.localTeam))
+    add("variables in this match: %s%s", table.concat(model.axes, ","), model.old and "  (old recording)" or "")
+    local pz = m.pz
+    if type(pz) == "table" then
+        add("stored summary: v%s  q %s  g %s  h %s  n %s  first %s  ·  %s ms  %s KB  ·  %s",
+            tostring(pz.v), tostring(pz.q), tostring(pz.g or 1), tostring(pz.h), tostring(pz.n), tostring(pz.first),
+            tostring(pz.ms), tostring(pz.kb), tostring(pz.vars))
+        if pz.q == KP.exponent and (pz.g or 1) == model.contrast and pz.h == KP.half_life_s and pz.n == model.n
+            and pz.vars == table.concat(model.axes, ",") then
+            local seen, wa, wk, same = 0, 0, 0, 0
+            for k = 1, nb do
+                local band = model.bands[k]
+                local e = pz.p and pz.p[band.name]
+                if e then
+                    seen = seen + 1
+                    wa = math.max(wa, math.abs((e.a or 0) - math.floor(band.mean * 1000 + 0.5)))
+                    wk = math.max(wk, math.abs((e.k or 0) - math.floor(band.peak * 1000 + 0.5)))
+                    if e.i == band.peakAt then same = same + 1 end
+                end
+            end
+            add("stored against now: %d of %d players found  ·  worst gap %d thousandths on the mean, %d on the peak  ·  same peak sample for %d",
+                seen, nb, wa, wk, same)
+        else
+            add("stored against now: not comparable, the summary was made with other constants or another length")
+        end
+    else
+        add("stored summary: none")
+    end
+    if ST.model == model then
+        if poly_n > 0 then
+            add("chart: polygons %d  ·  team lines %d  ·  points per frame %d  ·  plot %d x %d  ·  %s after %d steps",
+                poly_n, seam_n, AREA.points, ST.pw, ST.H, ST.done and "drawn" or "drawing", ST.steps)
+        else
+            add("chart: rectangles %d  ·  line runs %d  ·  %d columns  ·  plot %d x %d  ·  %s after %d steps",
+                ST.nrect, ST.total - ST.nrect, ST.lay.cols, ST.pw, ST.H, ST.done and "drawn" or "drawing", ST.steps)
+        end
+        add("chart options: %s  ·  border %s  ·  alpha %.1f  ·  by %s  ·  %s",
+            AREA.emitter, AREA.border and "on" or "off", AREA.alpha, tostring(ST.by), ST.open and "full view" or "strip")
+    else
+        add("chart: not on screen")
+    end
+    local teams, order = {}, {}
+    for k = 1, nb do
+        local band = model.bands[k]
+        if not teams[band.team] then
+            teams[band.team] = { n = 0, mean = 0 }
+            order[#order + 1] = band.team
+        end
+        local t = teams[band.team]
+        t.n, t.mean = t.n + 1, t.mean + band.mean
+    end
+    for i = 1, #order do
+        local t = teams[order[i]]
+        add("team %s: %d bands  ·  %.1f%% of the match on average  ·  x%.2f of its even part",
+            tostring(order[i]), t.n, t.mean * 100, t.mean / (t.n * even))
+    end
+    add("an even part is %.1f%%  ·  bands from the bottom up: team, class, mean %%, against an even part, peak %% and when, then each variable", even * 100)
+    for k = 1, nb do
+        local band = model.bands[k]
+        local np = 0
+        for a = 1, #model.axes do
+            local name = model.axes[a]
+            local v = band.split[name] or 0
+            np = np + 1
+            parts[np] = AXIS_LABEL[name] .. " " .. ((name == "objective") and (math.floor(v * 100 + 0.5) .. "%") or F.abbrev(v))
+        end
+        add("%2d %s t%s c%s  %5.1f  x%.2f  %3.0f at %s  ·  %s", k, band.isLocal and "you" or "  -", tostring(band.team),
+            tostring(band.classId or "?"), band.mean * 100, band.mean / even, band.peak * 100, F.duration(model.t[band.peakAt]),
+            table.concat(parts, "  ", 1, np))
+    end
+    return out
+end
+
+local function keep_report(m, report, prof, validate)
+    local sv = BGMeter.zenimax.savedvars.get()
+    if not (K.dev_tools() and m and sv) then return false end
+    local A = BGMeter.zenimax.api
+    local stamp = A.get_timestamp and A.get_timestamp() or 0
+    local key = tostring(m.capturedAt or "?")
+    local list = sv.devReports or {}
+    sv.devReports = list
+    for i = #list, 1, -1 do
+        if list[i].match == key then table.remove(list, i) end
+    end
+    list[#list + 1] = { match = key, at = stamp, lines = report }
+    while #list > REPORT_KEEP do table.remove(list, 1) end
+    sv.devSession = { at = stamp, prof = prof, validate = validate }
+    return true
+end
+
+function W.model_probe()
+    local m = BGMeter.History.get(W.current_index)
+    local report = model_report(m)
+    local Val = BGMeter.Validate
+    local prof = (Prof and Prof.on) and Prof.lines() or nil
+    local validate = (Val and Val.on) and Val.lines() or nil
+    local kept = Presence.model(m) and keep_report(m, report, prof, validate)
+    local out = {}
+    for i = 1, #report do out[i] = report[i] end
+    for i = 1, #(prof or {}) do out[#out + 1] = prof[i] end
+    for i = 1, #(validate or {}) do out[#out + 1] = validate[i] end
+    out[#out + 1] = kept and "kept in the saved variables for reading after a reload or a logout" or "not kept: that needs the developer build and a match with a chart"
+    out[#out + 1] = "usage: /bgmeter probe model  ·  with a match open  ·  no player names in this report"
+    return out
+end
+
 function W.contrast_probe(arg)
     local word = (arg or ""):match("%S+")
     local g = tonumber(word)
