@@ -260,6 +260,27 @@ function Presence.build(m)
         end
     end
 
+    local pauses = BGMeter.Match.pauses(m, math.max(1, t[n] or 1))
+    local live, span = {}, 0
+    for i = i0, n do
+        local on = true
+        if pauses and i > 1 then
+            local from, to = t[i - 1], t[i]
+            for p = 1, #pauses do
+                if pauses[p].a <= from and to <= pauses[p].b then
+                    on = false
+                    break
+                end
+            end
+        end
+        live[i] = on
+        if on then span = span + 1 end
+    end
+    if span == 0 then
+        for i = i0, n do live[i] = true end
+        span = n - i0 + 1
+    end
+
     local inv = 1 / q
     for b = 1, nb do
         bands[b].peak, bands[b].peakAt, bands[b].total = 0, 1, 0
@@ -275,14 +296,13 @@ function Presence.build(m)
         for b = 1, nb do
             local v = (sum > 0) and (acc[b][i] / sum) or (1 / nb)
             acc[b][i] = v
-            if i >= i0 then
+            if live[i] then
                 local band = bands[b]
                 band.total = band.total + v
                 if v > band.peak then band.peak, band.peakAt = v, i end
             end
         end
     end
-    local span = n - i0 + 1
     for b = 1, nb do
         local band = bands[b]
         band.mean = band.total / span
@@ -304,7 +324,7 @@ function Presence.build(m)
         nb = nb, bands = bands, share = share,
         axes = axes, old = (#axes == 1 and axes[1] == "damage"),
         first = i0, localTeam = localTeam, contrast = g,
-        pauses = BGMeter.Match.pauses(m, math.max(1, t[n] or 1)),
+        pauses = pauses, counted = span,
     }
 end
 
@@ -325,7 +345,7 @@ function Presence.digest(m)
     end
     return {
         v = 1, q = K.PRESENCE.exponent, h = K.PRESENCE.half_life_s, g = model.contrast,
-        vars = table.concat(model.axes, ","), n = model.n, first = model.first,
+        vars = table.concat(model.axes, ","), n = model.n, first = model.first, cn = model.counted,
         ms = (now and now() or 0) - t0,
         kb = math.floor(collectgarbage("count") - kb0 + 0.5),
         p = players,
