@@ -28,6 +28,7 @@ local AXIS_LABEL = { damage = "damage", kills = "kills", assists = "assists", he
 local TIP = "Each band is one player. Its height is that player's share of the match at that moment,\n"
     .. "from six things weighed the same: damage, kills, assists, healing, damage taken and the objective.\n"
     .. "In each one the best player of the match counts as one. Memory of 45 seconds.\n"
+    .. "Contrast 2: a player who does twice as much as another gets a band four times as tall.\n"
     .. "Your team sits at the bottom  ·  the white line parts the teams\n"
     .. "Hover a band or a row for the player  ·  click this bar to swap the scoreboard for the full chart"
 
@@ -652,6 +653,42 @@ function W.presence_probe(arg)
         out[#out + 1] = "no chart on screen: open a match that has one first"
     end
     out[#out + 1] = "usage: /bgmeter probe area [rects|polygons] [border|noborder] [soft|solid] [animate|still]"
+    return out
+end
+
+function W.contrast_probe(arg)
+    local word = (arg or ""):match("%S+")
+    local g = tonumber(word)
+    if word == "off" then
+        Presence.try_contrast(nil)
+    elseif g and g >= 0.5 and g <= 4 then
+        Presence.try_contrast(g)
+    end
+    ST.model = nil
+    if W.win and not W.win:IsHidden() then W.render(false) end
+    local out = {
+        string.format("--- contrast %s  ·  constant %s ---", tostring(Presence.contrast()), tostring(K.PRESENCE.contrast)),
+    }
+    local model = ST.model
+    if model then
+        local even = 1 / model.nb
+        local hi, lo, under, over = model.bands[1], model.bands[1], 0, 0
+        for k = 1, model.nb do
+            local band = model.bands[k]
+            if band.mean > hi.mean then hi = band end
+            if band.mean < lo.mean then lo = band end
+            if band.mean < even / 2 then under = under + 1 end
+            if band.mean > even * 2 then over = over + 1 end
+        end
+        out[#out + 1] = string.format("bands %d  ·  an even part is %.1f%%", model.nb, even * 100)
+        out[#out + 1] = string.format("largest band: %.1f%% on average, x%.2f of an even part  ·  peak %.0f%%",
+            hi.mean * 100, hi.mean / even, hi.peak * 100)
+        out[#out + 1] = string.format("smallest band: %.1f%% on average, x%.2f of an even part", lo.mean * 100, lo.mean / even)
+        out[#out + 1] = string.format("over twice an even part: %d  ·  under half of one: %d", over, under)
+    else
+        out[#out + 1] = "no chart on screen: open a match that has one first"
+    end
+    out[#out + 1] = "usage: /bgmeter probe contrast [1|1.5|2|3|off]  ·  any value from 0.5 to 4, off goes back to the constant"
     return out
 end
 
