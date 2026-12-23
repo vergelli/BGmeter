@@ -512,6 +512,8 @@ local function on_slash(args)
         BGMeter.UI.export.show_text(table.concat(BGMeter.UI._win.W.presence_probe(args:match("^probe area%s*(.*)$")), "\n"))
     elseif args:find("^probe model") == 1 then
         BGMeter.UI.export.show_text(table.concat(BGMeter.UI._win.W.model_probe(), "\n"))
+    elseif args:find("^probe memory") == 1 then
+        BGMeter.UI.export.show_text(table.concat(BGMeter.UI._win.W.memory_probe(args:match("^probe memory%s*(.*)$")), "\n"))
     elseif args:find("^probe contrast") == 1 then
         BGMeter.UI.export.show_text(table.concat(BGMeter.UI._win.W.contrast_probe(args:match("^probe contrast%s*(.*)$")), "\n"))
     elseif args:find("^probe canvas") == 1 then
@@ -531,7 +533,7 @@ local function on_slash(args)
     elseif args == "tierup" then
         BGMeter.UI.tierup.demo()
     else
-        Log.say("dev: show, hide, toggle, last, demo, demo2, ap, dump, clear, debug, layers, mock <dm/dom/ck/ball/relic>, vet, vet claim, vetmock <below/r34/cap/h1/h2/h3/off>, perf, prof, prof reset, validate, validate reset, gcprobe [sec], sound [name], csa [rank], trophy, tierup, geo [on/off/dump/clear/mark], probe area [rects/polygons] [border/noborder] [soft/solid] [animate/still], probe canvas [bands/card/off] [stroke/nostroke] [smooth/plain], probe contrast [1/1.5/2/3/off], probe model")
+        Log.say("dev: show, hide, toggle, last, demo, demo2, ap, dump, clear, debug, layers, mock <dm/dom/ck/ball/relic>, vet, vet claim, vetmock <below/r34/cap/h1/h2/h3/off>, perf, prof, prof reset, validate, validate reset, gcprobe [sec], sound [name], csa [rank], trophy, tierup, geo [on/off/dump/clear/mark], probe area [rects/polygons] [border/noborder] [soft/solid] [animate/still] [whiteline/blackline] [thinline/thickline], probe canvas [bands/card/off] [stroke/nostroke] [smooth/plain], probe contrast [1/1.5/2/3/off], probe memory [45/60/90/off], probe model")
     end
 end
 

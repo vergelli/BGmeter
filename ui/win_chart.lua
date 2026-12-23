@@ -1034,9 +1034,11 @@ function SEC.timeline(m)
     end
 
     W.chart_state = { tl = tl, n = n, w = w, smax = smax, lanes = lanes, kf = m.killfeed, mine = dc.mine }
+    local free = cont_h - rows_h - chart_off - L.chart_h - 8
     if pres then
-        SEC.presence(b, m, w, cont_h - rows_h - chart_off - L.chart_h - 8, chart_off + L.chart_h + 2, rows_h)
+        SEC.presence(b, m, w, free, chart_off + L.chart_h + 2, rows_h)
     end
+    if U.presence_note then U.presence_note(m, pres, cont_h, rows_h, chart_off, free) end
 end
 
 local function chart_hover_poll()
