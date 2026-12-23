@@ -70,6 +70,7 @@ local function release(b)
         b.pres_seam_pool:release_all()
     end
     poly_n, seam_n = 0, 0
+    if b.presCanvas then b.presCanvas:SetHidden(true) end
     for i = 1, #b.presLabels do b.presLabels[i]:SetHidden(true) end
     b.presCursor:SetHidden(true)
     b.presProg:SetHidden(true)
@@ -651,6 +652,219 @@ function W.presence_probe(arg)
         out[#out + 1] = "no chart on screen: open a match that has one first"
     end
     out[#out + 1] = "usage: /bgmeter probe area [rects|polygons] [border|noborder] [soft|solid] [animate|still]"
+    return out
+end
+
+local CANVAS_METHODS = { "Arc", "ArcTo", "BeginPath", "Circle", "Clear", "ClosePath", "ComputeCurrentPathLength", "Fill", "FillRect",
+    "GetObjectFit", "LineTo", "MoveTo", "QuadraticCurveTo", "Rect", "RoundRect", "SetCanvasSize", "SetFillColor", "SetObjectFit",
+    "SetStrokeCapStyle", "SetStrokeColor", "SetStrokeJoinType", "SetStrokeLineDash", "SetStrokeLineDashOffset", "SetStrokeWidth",
+    "Stroke", "StrokeRect" }
+
+local function canvas_edge(c, val, cnt, pw, H, back, smooth)
+    local a, z, d = 1, cnt, 1
+    if back then a, z, d = cnt, 1, -1 end
+    local x0, y0 = xs[a] * pw, (1 - val[si[a]]) * H
+    if back then c:LineTo(x0, y0) else c:MoveTo(x0, y0) end
+    local used = 1
+    if smooth and cnt > 2 then
+        local x1, y1 = xs[a + d] * pw, (1 - val[si[a + d]]) * H
+        c:LineTo((x0 + x1) / 2, (y0 + y1) / 2)
+        for j = a + d, z - d, d do
+            local xa, ya = xs[j] * pw, (1 - val[si[j]]) * H
+            local xb, yb = xs[j + d] * pw, (1 - val[si[j + d]]) * H
+            c:QuadraticCurveTo(xa, ya, (xa + xb) / 2, (ya + yb) / 2)
+            used = used + 1
+        end
+        c:LineTo(xs[z] * pw, (1 - val[si[z]]) * H)
+        return used + 2
+    end
+    for j = a + d, z, d do
+        c:LineTo(xs[j] * pw, (1 - val[si[j]]) * H)
+        used = used + 1
+    end
+    return used
+end
+
+local function canvas_bands(c, model, pw, H, stroke, smooth)
+    local n, t, tspan = model.n, model.t, model.tspan
+    local cnt, cmds = 0, 0
+    if t[1] > 0 then
+        cnt = 1
+        xs[1], si[1] = 0, 1
+    end
+    for i = 1, n do
+        cnt = cnt + 1
+        xs[cnt], si[cnt] = t[i] / tspan, i
+    end
+    for i = 1, n do low[i] = 0 end
+    if stroke then
+        c:SetStrokeColor(0, 0, 0, 0.85)
+        c:SetStrokeWidth(1)
+    end
+    for k = 1, model.nb do
+        local s = model.share[k]
+        for i = 1, n do high[i] = low[i] + s[i] end
+        c:SetFillColor(col_r[k], col_g[k], col_b[k], 1)
+        c:BeginPath()
+        cmds = cmds + canvas_edge(c, high, cnt, pw, H, false, smooth) + canvas_edge(c, low, cnt, pw, H, true, smooth)
+        c:ClosePath()
+        c:Fill()
+        if stroke then c:Stroke() end
+        cmds = cmds + (stroke and 5 or 4)
+        for i = 1, n do low[i] = high[i] end
+    end
+    return cmds, cnt
+end
+
+local function canvas_card(c, pw, H)
+    local cmds = 0
+    c:SetFillColor(0.07, 0.07, 0.08, 1)
+    c:FillRect(0, 0, pw, H)
+    local joins = { STROKE_JOIN_TYPE_MITER, STROKE_JOIN_TYPE_BEVEL, STROKE_JOIN_TYPE_ROUND }
+    local caps = { STROKE_CAP_STYLE_FLAT, STROKE_CAP_STYLE_SQUARE, STROKE_CAP_STYLE_ROUND }
+    local widths = { 1, 3, 8 }
+    local cell = pw / 3
+    c:SetStrokeColor(0.90, 0.75, 0.30, 1)
+    for g = 1, 3 do
+        local x0, y0 = (g - 1) * cell + 16, H * 0.24
+        c:SetStrokeWidth(widths[g])
+        if joins[g] ~= nil then c:SetStrokeJoinType(joins[g], 4) end
+        if caps[g] ~= nil then c:SetStrokeCapStyle(caps[g]) end
+        c:BeginPath()
+        c:MoveTo(x0, y0)
+        for z = 1, 6 do
+            c:LineTo(x0 + z * (cell - 32) / 6, y0 - ((z % 2 == 1) and H * 0.16 or 0))
+        end
+        c:Stroke()
+        cmds = cmds + 12
+    end
+    c:SetStrokeWidth(2)
+    for pass = 1, 2 do
+        local y0, amp, seg = H * (0.30 + pass * 0.12), H * 0.05, 12
+        if pass == 1 then c:SetStrokeColor(0.35, 0.75, 0.95, 1) else c:SetStrokeColor(0.45, 0.90, 0.50, 1) end
+        c:BeginPath()
+        c:MoveTo(16, y0)
+        local px, py = 16, y0
+        for z = 1, seg do
+            local x = 16 + z * (pw - 32) / seg
+            local y = y0 + amp * math.sin(z * 1.9)
+            if pass == 1 then
+                c:LineTo(x, y)
+            else
+                c:QuadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2)
+            end
+            px, py = x, y
+        end
+        if pass == 2 then c:LineTo(px, py) end
+        c:Stroke()
+        cmds = cmds + seg + 4
+    end
+    local r, cy = H * 0.09, H * 0.74
+    c:SetFillColor(0.20, 0.60, 0.90, 1)
+    c:BeginPath()
+    c:Circle(16 + r, cy, r)
+    c:Fill()
+    c:SetFillColor(0.90, 0.30, 0.30, 0.5)
+    c:BeginPath()
+    c:RoundRect(16 + r * 1.4, cy - r, r * 3, r * 2, 6, 6, 6, 6)
+    c:Fill()
+    c:SetStrokeColor(1, 1, 1, 1)
+    c:SetStrokeWidth(3)
+    c:BeginPath()
+    c:Arc(16 + r * 6.5, cy, r, 0, math.pi * 1.5, false)
+    c:Stroke()
+    c:SetStrokeWidth(1)
+    c:StrokeRect(16 + r * 8.5, cy - r, r * 2, r * 2)
+    c:SetStrokeColor(0.85, 0.85, 0.85, 1)
+    c:SetStrokeWidth(2)
+    c:SetStrokeLineDash(10, 6)
+    c:BeginPath()
+    c:MoveTo(16, H * 0.92)
+    c:LineTo(pw - 16, H * 0.92)
+    c:Stroke()
+    return cmds + 24
+end
+
+function W.canvas_probe(arg)
+    local b = W.battle
+    local mode, stroke, smooth = "bands", true, false
+    for word in (arg or ""):gmatch("%S+") do
+        if word == "bands" or word == "card" or word == "off" then mode = word
+        elseif word == "stroke" then stroke = true
+        elseif word == "nostroke" then stroke = false
+        elseif word == "smooth" then smooth = true
+        elseif word == "plain" then smooth = false
+        end
+    end
+    local usage = "usage: /bgmeter probe canvas [bands|card|off] [stroke|nostroke] [smooth|plain]"
+    local out = {
+        string.format("--- canvas  ·  %s%s ---", mode, (mode == "bands") and ((stroke and "  ·  stroke" or "  ·  no stroke") .. (smooth and "  ·  smooth" or "  ·  plain")) or ""),
+        string.format("controls in this client: canvas %s  ·  vector %s  ·  composite %s  ·  polygon %s",
+            tostring(CT_CANVAS ~= nil), tostring(CT_VECTOR ~= nil), tostring(CT_TEXTURECOMPOSITE ~= nil), tostring(CT_POLYGON ~= nil)),
+    }
+    if mode == "off" then
+        ST.model = nil
+        if W.win and not W.win:IsHidden() then W.render(false) end
+        out[#out + 1] = "canvas hidden, the chart is drawn again"
+        out[#out + 1] = usage
+        return out
+    end
+    if not (b and ST.model and W.win and not W.win:IsHidden()) then
+        out[#out + 1] = "no chart on screen: open a match that has one first"
+        out[#out + 1] = usage
+        return out
+    end
+    local c = b.presCanvas
+    if not c then
+        c = P.canvas(b.presPlot)
+        if c then
+            if c.SetDrawLevel then c:SetDrawLevel(3) end
+            if c.SetMouseEnabled then c:SetMouseEnabled(false) end
+            b.presCanvas = c
+        end
+    end
+    if not c then
+        out[#out + 1] = "the canvas control could not be created"
+        out[#out + 1] = usage
+        return out
+    end
+    local missing = {}
+    for i = 1, #CANVAS_METHODS do
+        if type(c[CANVAS_METHODS[i]]) ~= "function" then missing[#missing + 1] = CANVAS_METHODS[i] end
+    end
+    out[#out + 1] = string.format("methods found %d of %d%s", #CANVAS_METHODS - #missing, #CANVAS_METHODS,
+        (#missing > 0) and ("  ·  missing: " .. table.concat(missing, ", ")) or "")
+    if #missing > 0 then
+        out[#out + 1] = usage
+        return out
+    end
+    local A = BGMeter.zenimax.api
+    local pw, H = ST.pw, ST.H
+    c:ClearAnchors()
+    c:SetAnchor(TOPLEFT, b.presPlot, TOPLEFT, 0, 0)
+    c:SetDimensions(pw, H)
+    c:SetCanvasSize(pw, H)
+    c:Clear()
+    c:BeginPath()
+    c:MoveTo(0, 0)
+    c:LineTo(100, 0)
+    local len = c:ComputeCurrentPathLength()
+    local t0 = A.now_ms()
+    local cmds, pts
+    if mode == "card" then
+        cmds = canvas_card(c, pw, H)
+    else
+        cmds, pts = canvas_bands(c, ST.model, pw, H, stroke, smooth)
+    end
+    local ms = A.now_ms() - t0
+    c:SetHidden(false)
+    for k = 1, poly_n do poly[k]:SetHidden(true) end
+    for k = 1, seam_n do seam[k]:SetHidden(true) end
+    out[#out + 1] = string.format("canvas %d x %d  ·  object fit %s  ·  a line of 100 measures %s", pw, H, tostring(c:GetObjectFit()), tostring(len))
+    out[#out + 1] = string.format("%d path commands in %d ms%s", cmds, ms,
+        pts and string.format("  ·  %d bands, %d points per edge", ST.model.nb, pts) or "")
+    out[#out + 1] = "the polygons are hidden while the canvas shows: /bgmeter probe canvas off brings them back"
+    out[#out + 1] = usage
     return out
 end
 

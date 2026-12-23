@@ -38,6 +38,11 @@ function P.polygon(parent, name)
     return ui().create_control(name or uniq("BGMeterPoly"), parent, CT_POLYGON)
 end
 
+function P.canvas(parent, name)
+    if not CT_CANVAS then return nil end
+    return ui().create_control(name or uniq("BGMeterCanvas"), parent, CT_CANVAS)
+end
+
 function P.set_rect_color(c, color)
     if not c or not color then return end
     c:SetColor(color[1], color[2], color[3], color[4] or 1)
