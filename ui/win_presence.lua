@@ -43,7 +43,7 @@ local ROW_ON = { 1, 1, 1, K.ALPHA.row_hover }
 local ROW_OFF = { 0, 0, 0, 0 }
 local open_for = nil
 local REVEAL_MS = 600
-local AREA = { emitter = "polygons", border = true, alpha = 1, points = 0, ms = 0 }
+local AREA = { emitter = "polygons", border = false, alpha = 1, points = 0, ms = 0 }
 local poly, poly_n = {}, 0
 local seam, seam_at, seam_n = {}, {}, 0
 local low, high = {}, {}
