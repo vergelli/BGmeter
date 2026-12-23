@@ -140,7 +140,6 @@ local function build_battle(win)
         if col.icon then header_art(h, col.icon .. "_up.dds", col.icon .. "_over.dds", col.icon .. "_down.dds") end
         if col.words then
             W.tips[h] = col.words .. "  ·  " .. col.label
-            if col.key == "taken" then W.tips[h] = W.tips[h] .. "\nHover a value for the damage taken per death." end
         end
         b.headers[col.key] = h
     end
@@ -403,11 +402,15 @@ local function cell_hover(row, cell)
     cell:SetMouseEnabled(true)
     cell:SetHandler("OnMouseEnter", function()
         P.set_rect_color(row.highlight, { 1, 1, 1, K.ALPHA.row_hover })
+        if U.profile_hover then U.profile_hover(row.prow) end
+        if U.presence_row_hover then U.presence_row_hover(row.prow) end
         local t = W.tips[cell]
         if t and U.card_show then U.card_show(cell, BOTTOM, t) end
     end)
     cell:SetHandler("OnMouseExit", function()
         P.set_rect_color(row.highlight, row.baseHL or { 0, 0, 0, 0 })
+        if U.profile_hover then U.profile_hover(nil) end
+        if U.presence_row_hover then U.presence_row_hover(nil) end
         if U.card_hide then U.card_hide() end
     end)
     cell:SetHandler("OnMouseUp", function(_, _, upInside)
@@ -457,7 +460,6 @@ function W._make_row(parent)
         row.cells[col.key] = lbl
     end
     row.layoutKey = nil
-    cell_hover(row, row.cells.taken)
     cell_hover(row, row.cells.caps)
 
     row.container:SetHandler("OnMouseEnter", function()
@@ -701,12 +703,6 @@ function SEC.battle(m, animate)
             local txt
             if col.key == "damage" or col.key == "healing" or col.key == "score" or col.key == "taken" then
                 txt = F.abbrev(v)
-                if col.key == "taken" then
-                    local deaths = prow.deaths or 0
-                    if v <= 0 then W.tips[cell] = nil
-                    elseif deaths > 0 then W.tips[cell] = string.format("%s damage taken\n%s per death", F.abbrev(v), F.abbrev(v / deaths))
-                    else W.tips[cell] = string.format("%s damage taken\nnever died", F.abbrev(v)) end
-                end
             elseif ck == "carried" then
                 txt = (v > 0) and F.duration(v * 1000) or "0"
                 local def = prow.defPts or 0

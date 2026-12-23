@@ -7,6 +7,9 @@
 - During a match the addon now records healing, damage taken, assists and points per player over time, not only damage. Matches recorded before this draw the new chart from damage alone and say so.
 - It also records kills, deaths, the kill streak and the scoreboard's objective counters per player over time: captures, defence points, time carrying, carrier kills and the rest. The kill feed keeps the ability of each killing blow.
 
+### Changed
+- Scoreboard: a damage taken value no longer opens a card of its own, which kept the row from lighting its band in the share of the fight. Hovering anywhere on a row now lights that player's band, the objective value included, and that one keeps its card.
+
 ## [1.0.0] - 2026-11-01
 
 ### Added
