@@ -15,7 +15,6 @@ local Presence = BGMeter.Presence
 
 local BAR_H = 18
 local MIN_PLOT = 60
-local MAX_PLOT = 150
 local GUTTER = 118
 local LABEL_MIN = 13
 local DIM = 0.28
@@ -271,7 +270,13 @@ local function hover_poll()
     local col = math.floor(fx * ST.lay.cols)
     if ST.cardBand ~= k or ST.cardCol ~= col then
         ST.cardBand, ST.cardCol = k, col
-        if U.card_show then U.card_show(b.presPlot, TOP, card_text(k, fx)) end
+        if U.card_show then
+            if W.presence_open then
+                U.card_show(b.presCursor, (fx < 0.5) and RIGHT or LEFT, card_text(k, fx))
+            else
+                U.card_show(b.presPlot, TOP, card_text(k, fx))
+            end
+        end
     end
     if W.chart_cursor_at then W.chart_cursor_at(fx * ST.model.tspan) end
 end
@@ -399,7 +404,7 @@ function SEC.presence(b, m, w, free, off, rows_h)
     if open then
         plot_h, pw = rows_h - 8, w - 6 - GUTTER
     elseif free >= BAR_H + 2 + MIN_PLOT then
-        plot_h = math.min(MAX_PLOT, free - BAR_H - 2)
+        plot_h = free - BAR_H - 2
     end
     local lift = open and 0 or plot_h
     b.pres:ClearAnchors()
@@ -440,6 +445,7 @@ function SEC.presence(b, m, w, free, off, rows_h)
     release(b)
     local lay = Presence.fit(model, plot_h, pw)
     ST.model, ST.lay, ST.H, ST.pw, ST.by, ST.open = model, lay, plot_h, pw, by, open
+    ST.free = free
     ST.nrect = math.min(lay.rects.n, K.PRESENCE.budget)
     ST.total = ST.nrect + math.min(lay.lines.n, K.PRESENCE.line_budget)
     for k = 1, model.nb do
