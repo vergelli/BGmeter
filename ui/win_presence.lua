@@ -778,12 +778,13 @@ local function model_report(m)
     add("variables in this match: %s%s", table.concat(model.axes, ","), model.old and "  (old recording)" or "")
     local pz = m.pz
     if type(pz) == "table" then
-        add("stored summary: v%s  q %s  g %s  h %s  n %s  first %s  counted %s  ·  %s ms  %s KB  ·  %s",
-            tostring(pz.v), tostring(pz.q), tostring(pz.g or 1), tostring(pz.h), tostring(pz.n), tostring(pz.first), tostring(pz.cn or "all"),
+        add("stored summary: v%s  q %s  g %s  h %s  n %s  first %s  counted %s  objective rule %s  ·  %s ms  %s KB  ·  %s",
+            tostring(pz.v), tostring(pz.q), tostring(pz.g or 1), tostring(pz.h), tostring(pz.n), tostring(pz.first), tostring(pz.cn or "all"), tostring(pz.o or 1),
             tostring(pz.ms), tostring(pz.kb), tostring(pz.vars))
         if pz.q == KP.exponent and (pz.g or 1) == model.contrast and pz.h == model.half and pz.n == model.n
             and pz.vars == table.concat(model.axes, ",")
-            and (pz.cn or ((pz.n or 0) - (pz.first or 1) + 1)) == model.counted then
+            and (pz.cn or ((pz.n or 0) - (pz.first or 1) + 1)) == model.counted
+            and (pz.o or 1) == KP.objective_rule then
             local seen, wa, wk, same = 0, 0, 0, 0
             for k = 1, nb do
                 local band = model.bands[k]
@@ -798,7 +799,7 @@ local function model_report(m)
             add("stored against now: %d of %d players found  ·  worst gap %d thousandths on the mean, %d on the peak  ·  same peak sample for %d",
                 seen, nb, wa, wk, same)
         else
-            add("stored against now: not comparable, the summary was made with other constants, another length or the pauses counted")
+            add("stored against now: not comparable, the summary was made with other constants, another length, the pauses counted or the older objective")
         end
     else
         add("stored summary: none")

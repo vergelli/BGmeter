@@ -54,6 +54,11 @@ K.PRESENCE = {
     variables   = { "damage", "kills", "assists", "healing", "taken", "objective" },
     exponent    = 2,
     contrast    = 2,
+    objective   = {
+        flag = { { "caps", "carried" }, { "carrierKills" }, { "carrierDmg" }, { "carrierHeal" } },
+        area = { { "defPts", "caps" }, { "capKillAtt" }, { "capKillDef" }, { "defHeal" } },
+    },
+    objective_rule = 2,
     columns     = { 324, 243, 162, 122, 97, 81 },
     budget      = 4096,
     line_budget = 500,

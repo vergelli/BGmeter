@@ -21,9 +21,11 @@ The objective is made of parts, and the parts depend on the mode:
 
 | Modes | Parts of the objective |
 |---|---|
-| Capture the Relic, Chaosball | captures or points scored, time carrying, kills of the carrier, damage on the carrier, healing on the carrier |
-| Domination, Crazy King, King of the Hill | defence points, kills of attackers at a point, kills of defenders at a point, healing on defenders, captures |
+| Capture the Relic, Chaosball | carrying (captures or points scored, together with the time carrying), kills of the carrier, damage on the carrier, healing on the carrier |
+| Domination, Crazy King, King of the Hill | holding (defence points, together with captures), kills of attackers at a point, kills of defenders at a point, healing on defenders |
 | Deathmatch | none: the model runs on five variables |
+
+Two counters that measure the same work make one part, so that work is not counted twice. Time carrying and points scored move together in every recorded match of the modes with a carrier (correlation 1.00 in the median Chaosball, 0.95 in the median Capture the Relic), and so do defence points and captures in the modes with points (0.97 in the median Crazy King, 0.84 in the median Domination).
 
 Left out on purpose: medal score, alliance points, experience and every other reward. They are recorded, and they are not merit.
 
@@ -39,9 +41,9 @@ $$\Delta_{j,v}(i)=\max\{0,\;c_{j,v}(t_i)-c_{j,v}(t_{i-1})\}$$
 
 $$u_v=\max_{k}\sum_i \Delta_{k,v}(i),\qquad x_{j,v}(i)=\frac{\Delta_{j,v}(i)}{u_v}$$
 
-For the objective, each part $p$ is scaled the same way, the parts that moved in the match ($\Pi$) are averaged, and the result is scaled again by its best player:
+For the objective, each counter $c$ is scaled the same way, the counters of one part $p$ are averaged into that part, the parts that moved in the match ($\Pi$) are averaged, and the result is scaled again by its best player:
 
-$$x_{j,\mathrm{obj}}(i)=\frac{1}{u_{\mathrm{obj}}}\cdot\frac{1}{|\Pi|}\sum_{p\in\Pi}\frac{\Delta_{j,p}(i)}{u_p}$$
+$$x_{j,\mathrm{obj}}(i)=\frac{1}{u_{\mathrm{obj}}}\cdot\frac{1}{|\Pi|}\sum_{p\in\Pi}\frac{1}{|p|}\sum_{c\in p}\frac{\Delta_{j,c}(i)}{u_c}$$
 
 A variable that nobody moved in the match is left out of $V$.
 
@@ -91,15 +93,15 @@ and the share is $P_j=A_j^2\big/\sum_k A_k^2$.
 
 $$L_{j,v}(i)=s_v\,2^{-(t_i-t_{i_0})/h}+\sum_{m=i_0}^{i}\frac{\Delta_{j,v}(m)}{u_v}\,2^{-(t_i-t_m)/h},\qquad s_v=\frac{h}{\ln 2}\cdot\frac{1}{N_0\,T}\sum_{k}\sum_{m}\frac{\Delta_{k,v}(m)}{u_v}$$
 
-**The objective, in a mode with a carrier.** Five parts, each against its best player, and the result against its best player:
+**The objective, in a mode with a carrier.** Four parts. Carrying is the mean of its two counters; every counter goes against its best player, and the result against its best player:
 
-$$x_{j,\mathrm{obj}}=\frac{1}{u_{\mathrm{obj}}}\cdot\frac15\left(\frac{\Delta_{j,\mathrm{points}}}{u_{\mathrm{points}}}+\frac{\Delta_{j,\mathrm{carrying}}}{u_{\mathrm{carrying}}}+\frac{\Delta_{j,\mathrm{carrier\ kills}}}{u_{\mathrm{carrier\ kills}}}+\frac{\Delta_{j,\mathrm{carrier\ damage}}}{u_{\mathrm{carrier\ damage}}}+\frac{\Delta_{j,\mathrm{carrier\ healing}}}{u_{\mathrm{carrier\ healing}}}\right)$$
+$$x_{j,\mathrm{obj}}=\frac{1}{u_{\mathrm{obj}}}\cdot\frac14\left(\frac12\Bigl(\frac{\Delta_{j,\mathrm{points}}}{u_{\mathrm{points}}}+\frac{\Delta_{j,\mathrm{carrying}}}{u_{\mathrm{carrying}}}\Bigr)+\frac{\Delta_{j,\mathrm{carrier\ kills}}}{u_{\mathrm{carrier\ kills}}}+\frac{\Delta_{j,\mathrm{carrier\ damage}}}{u_{\mathrm{carrier\ damage}}}+\frac{\Delta_{j,\mathrm{carrier\ healing}}}{u_{\mathrm{carrier\ healing}}}\right)$$
 
-**The objective, in a mode with points to hold.**
+**The objective, in a mode with points to hold.** Four parts, with holding as the mean of its two counters:
 
-$$x_{j,\mathrm{obj}}=\frac{1}{u_{\mathrm{obj}}}\cdot\frac15\left(\frac{\Delta_{j,\mathrm{defence}}}{u_{\mathrm{defence}}}+\frac{\Delta_{j,\mathrm{captures}}}{u_{\mathrm{captures}}}+\frac{\Delta_{j,\mathrm{attackers\ killed}}}{u_{\mathrm{attackers\ killed}}}+\frac{\Delta_{j,\mathrm{defenders\ killed}}}{u_{\mathrm{defenders\ killed}}}+\frac{\Delta_{j,\mathrm{defenders\ healed}}}{u_{\mathrm{defenders\ healed}}}\right)$$
+$$x_{j,\mathrm{obj}}=\frac{1}{u_{\mathrm{obj}}}\cdot\frac14\left(\frac12\Bigl(\frac{\Delta_{j,\mathrm{defence}}}{u_{\mathrm{defence}}}+\frac{\Delta_{j,\mathrm{captures}}}{u_{\mathrm{captures}}}\Bigr)+\frac{\Delta_{j,\mathrm{attackers\ killed}}}{u_{\mathrm{attackers\ killed}}}+\frac{\Delta_{j,\mathrm{defenders\ killed}}}{u_{\mathrm{defenders\ killed}}}+\frac{\Delta_{j,\mathrm{defenders\ healed}}}{u_{\mathrm{defenders\ healed}}}\right)$$
 
-A part that nobody moved in the match drops out and the 5 becomes the number of parts left.
+A part that nobody moved in the match drops out and the 4 becomes the number of parts left; a counter that nobody moved drops out of its part the same way.
 
 **An example with made-up levels.** Three players at one moment:
 
@@ -151,10 +153,8 @@ There are two different questions, and each has its own check.
 
 ## Known limits
 
-Found by that review on 179 recorded matches. Each is a decision still open, and the numbers are in issue #144.
+Found by that review on 179 recorded matches. Each is a decision still open, and the numbers are in issue #144. The same review found the two pairs of counters that now make one part each; until then carrying and holding counted twice.
 
-- **In the modes with a carrier, carrying counts twice.** Time carrying and points scored are the same thing: their correlation is 1.00 in the median Chaosball (11 matches) and 0.95 in the median Capture the Relic (5 matches). Hitting the carrier is one part of five and carrying is two.
-- **In the modes with points to hold, holding counts twice.** Defence points and captures: 0.97 in the median Crazy King (44 matches) and 0.84 in the median Domination (64 matches).
 - **Three of the six variables move together.** Damage and kills 0.74, damage and assists 0.60, kills and assists 0.60. Healing moves against all three. A player who only heals has one variable to stand out in, and a fighter has three.
 - **Damage taken separates least.** The median player takes 58% of what the most beaten player takes; in healing the median player does 7% of the best. And it counts in the player's favour whether they survived it or not.
 - **The newer parts of the objective exist only in recent matches.** Damage on the carrier is recorded in 3 of the 11 Chaosball matches, and the kills and healing at a point in half of the matches with points.
