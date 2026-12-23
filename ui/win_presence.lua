@@ -41,6 +41,9 @@ local lines, parts = {}, {}
 local ROW_ON = { 1, 1, 1, K.ALPHA.row_hover }
 local ROW_OFF = { 0, 0, 0, 0 }
 local open_for = nil
+local PROBE = { emitter = "rects", ccw = false, smooth = true, count = 0, points = 0, read = 0, ms = 0 }
+local poly, poly_band, poly_n = {}, {}, 0
+local low, high = {}, {}
 
 local function events() return BGMeter.zenimax.events end
 
@@ -59,6 +62,8 @@ local function release(b)
     stop_draw()
     b.pres_pool:release_all()
     b.pres_line_pool:release_all()
+    if b.pres_poly_pool then b.pres_poly_pool:release_all() end
+    poly_n = 0
     for i = 1, #b.presLabels do b.presLabels[i]:SetHidden(true) end
     b.presCursor:SetHidden(true)
     b.presProg:SetHidden(true)
@@ -207,10 +212,89 @@ local function apply_hover(b, k, from_row)
             ctl[i]:SetAlpha((k == nil or bk == k) and 1 or DIM)
         end
     end
+    for j = 1, poly_n do
+        local bk = poly_band[j]
+        if old == nil or k == nil or bk == old or bk == k then
+            poly[j]:SetAlpha((k == nil or bk == k) and 1 or DIM)
+        end
+    end
     if not from_row then
         row_light(b, old, false)
         row_light(b, k, true)
     end
+end
+
+local function shape(b, k, pw, H)
+    local c = b.pres_poly_pool:acquire()
+    c:ClearAnchors()
+    c:SetAnchor(TOPLEFT, b.presPlot, TOPLEFT, 0, 0)
+    c:SetDimensions(pw, H)
+    c:ClearPoints()
+    if POLYGON_POINT_LAYOUT_CLOCKWISE and POLYGON_POINT_LAYOUT_COUNTER_CLOCKWISE then
+        c:SetPointLayout(PROBE.ccw and POLYGON_POINT_LAYOUT_COUNTER_CLOCKWISE or POLYGON_POINT_LAYOUT_CLOCKWISE)
+    end
+    c:SetSmoothingEnabled(PROBE.smooth)
+    c:SetBorderThickness(0, 0, 0)
+    c:SetCenterColor(col_r[k], col_g[k], col_b[k], 1)
+    c:SetAlpha((ST.hover and ST.hover ~= k) and DIM or 1)
+    c:SetHidden(false)
+    poly_n = poly_n + 1
+    poly[poly_n], poly_band[poly_n] = c, k
+    return c
+end
+
+local function draw_polygons(b, model, pw, H)
+    if not CT_POLYGON then return false end
+    if not b.pres_poly_pool then
+        b.pres_poly_pool = BGMeter.Plot.pool.new(function() return P.polygon(b.presPlot) end,
+            function(r) r:SetHidden(true); r:ClearAnchors() end, "presence.polys")
+    end
+    local A = BGMeter.zenimax.api
+    local clock = type(A.now_ms) == "function"
+    local t0 = clock and A.now_ms() or 0
+    local n, t, tspan = model.n, model.t, model.tspan
+    local quads, ccw = PROBE.emitter == "quads", PROBE.ccw
+    local lead = t[1] > 0
+    local points = 0
+    for i = 1, n do low[i] = 0 end
+    for k = 1, model.nb do
+        local s = model.share[k]
+        for i = 1, n do high[i] = low[i] + s[i] end
+        if quads then
+            for i = lead and 0 or 1, n - 1 do
+                local a = (i == 0) and 1 or i
+                local x0, x1 = (i == 0) and 0 or t[i] / tspan, t[i + 1] / tspan
+                if x1 > x0 and (high[a] > low[a] or high[i + 1] > low[i + 1]) then
+                    local c = shape(b, k, pw, H)
+                    if ccw then
+                        c:AddPoint(x0, 1 - low[a])
+                        c:AddPoint(x1, 1 - low[i + 1])
+                        c:AddPoint(x1, 1 - high[i + 1])
+                        c:AddPoint(x0, 1 - high[a])
+                    else
+                        c:AddPoint(x0, 1 - high[a])
+                        c:AddPoint(x1, 1 - high[i + 1])
+                        c:AddPoint(x1, 1 - low[i + 1])
+                        c:AddPoint(x0, 1 - low[a])
+                    end
+                    points = points + 4
+                end
+            end
+        else
+            local c = shape(b, k, pw, H)
+            local near, far = ccw and low or high, ccw and high or low
+            if lead then c:AddPoint(0, 1 - near[1]) end
+            for i = 1, n do c:AddPoint(t[i] / tspan, 1 - near[i]) end
+            for i = n, 1, -1 do c:AddPoint(t[i] / tspan, 1 - far[i]) end
+            if lead then c:AddPoint(0, 1 - far[1]) end
+            points = points + 2 * n + (lead and 2 or 0)
+        end
+        for i = 1, n do low[i] = high[i] end
+    end
+    PROBE.count, PROBE.points = poly_n, points
+    PROBE.read = (poly_n > 0) and poly[1]:GetNumPoints() or 0
+    PROBE.ms = clock and (A.now_ms() - t0) or 0
+    return true
 end
 
 local function card_text(k, fx)
@@ -453,8 +537,45 @@ function SEC.presence(b, m, w, free, off, rows_h)
     end
     place_labels(b)
     place_rounds(b, m)
+    if PROBE.emitter ~= "rects" and draw_polygons(b, model, pw, plot_h) then
+        ST.nrect, ST.total, ST.done = 0, 0, true
+        Prof.exit("tl:presence")
+        return
+    end
     Prof.exit("tl:presence")
     start_draw()
+end
+
+function W.presence_probe(arg)
+    for word in (arg or ""):gmatch("%S+") do
+        if word == "rects" or word == "polygons" or word == "quads" then PROBE.emitter = word
+        elseif word == "ccw" then PROBE.ccw = true
+        elseif word == "cw" then PROBE.ccw = false
+        elseif word == "plain" then PROBE.smooth = false
+        elseif word == "smooth" then PROBE.smooth = true
+        end
+    end
+    PROBE.count, PROBE.points, PROBE.read, PROBE.ms = 0, 0, 0, 0
+    ST.model = nil
+    if W.win and not W.win:IsHidden() then W.render(false) end
+    local out = {
+        string.format("--- area probe  ·  %s  ·  %s  ·  smoothing %s ---", PROBE.emitter,
+            PROBE.ccw and "counter-clockwise" or "clockwise", PROBE.smooth and "on" or "off"),
+        "polygon control in this client: " .. tostring(CT_POLYGON ~= nil),
+    }
+    if ST.model then
+        out[#out + 1] = string.format("bands %d  ·  samples %d  ·  plot %d x %d", ST.model.nb, ST.model.n, ST.pw, ST.H)
+        if PROBE.count > 0 then
+            out[#out + 1] = string.format("polygons %d  ·  points sent %d  ·  points the first one holds %d  ·  %d ms to build",
+                PROBE.count, PROBE.points, PROBE.read, PROBE.ms)
+        else
+            out[#out + 1] = string.format("rectangles %d  ·  line runs %d  ·  %d columns", ST.nrect, ST.total - ST.nrect, ST.lay.cols)
+        end
+    else
+        out[#out + 1] = "no chart on screen: open a match that has one first"
+    end
+    out[#out + 1] = "usage: /bgmeter probe area [rects|polygons|quads] [cw|ccw] [smooth|plain]"
+    return out
 end
 
 function W.presence_state() return ST end
