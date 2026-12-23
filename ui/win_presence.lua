@@ -28,6 +28,7 @@ local AXIS_LABEL = { damage = "damage", kills = "kills", assists = "assists", he
 local TIP = "Each band is one player. Its height is that player's share of the match at that moment,\n"
     .. "from six things weighed the same: damage, kills, assists, healing, damage taken and the objective.\n"
     .. "In each one the best player of the match counts as one. Memory of 45 seconds.\n"
+    .. "Contrast 2: a player who does twice as much as another gets a band four times as tall.\n"
     .. "Your team sits at the bottom  ·  the white line parts the teams\n"
     .. "Hover a band or a row for the player  ·  click this bar to swap the scoreboard for the full chart"
 
