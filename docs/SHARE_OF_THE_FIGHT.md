@@ -73,6 +73,44 @@ $$P_j(i)=\frac{\sum_{v}L_{j,v}(i)^2}{\sum_{k}\sum_{v}L_{k,v}(i)^2}$$
 
 A match recorded before the other counters were kept has damage alone. The same steps run on that one variable, and the chart says so.
 
+## Written out
+
+The same model with nothing folded, for a mode that has the six variables and with the constants in use ($q=\gamma=2$). Everything below is at one sample $i$.
+
+**The share.** The weights are equal, so they cancel between the top and the bottom:
+
+$$P_j=\frac{L_{j,\mathrm{dmg}}^2+L_{j,\mathrm{kills}}^2+L_{j,\mathrm{assists}}^2+L_{j,\mathrm{heal}}^2+L_{j,\mathrm{taken}}^2+L_{j,\mathrm{obj}}^2}{\displaystyle\sum_{k}\Bigl(L_{k,\mathrm{dmg}}^2+L_{k,\mathrm{kills}}^2+L_{k,\mathrm{assists}}^2+L_{k,\mathrm{heal}}^2+L_{k,\mathrm{taken}}^2+L_{k,\mathrm{obj}}^2\Bigr)}$$
+
+**As an inner product.** Put the six levels of a player in a vector $\mathbf{L}_j$ and the weights in $\mathbf{w}=(\tfrac16,\dots,\tfrac16)$. The value of step 4 is the length of that vector under the inner product the weights define:
+
+$$A_j^2=\langle\mathbf{L}_j,\mathbf{L}_j\rangle_{\mathbf{w}}=\tfrac16L_{j,\mathrm{dmg}}^2+\tfrac16L_{j,\mathrm{kills}}^2+\tfrac16L_{j,\mathrm{assists}}^2+\tfrac16L_{j,\mathrm{heal}}^2+\tfrac16L_{j,\mathrm{taken}}^2+\tfrac16L_{j,\mathrm{obj}}^2$$
+
+and the share is $P_j=A_j^2\big/\sum_k A_k^2$.
+
+**A level.** The memory of step 3, unrolled: the start, faded since the first activity, plus everything the player did, each piece faded by how long ago it happened.
+
+$$L_{j,v}(i)=s_v\,2^{-(t_i-t_{i_0})/h}+\sum_{m=i_0}^{i}\frac{\Delta_{j,v}(m)}{u_v}\,2^{-(t_i-t_m)/h},\qquad s_v=\frac{h}{\ln 2}\cdot\frac{1}{N_0\,T}\sum_{k}\sum_{m}\frac{\Delta_{k,v}(m)}{u_v}$$
+
+**The objective, in a mode with a carrier.** Five parts, each against its best player, and the result against its best player:
+
+$$x_{j,\mathrm{obj}}=\frac{1}{u_{\mathrm{obj}}}\cdot\frac15\left(\frac{\Delta_{j,\mathrm{points}}}{u_{\mathrm{points}}}+\frac{\Delta_{j,\mathrm{carrying}}}{u_{\mathrm{carrying}}}+\frac{\Delta_{j,\mathrm{carrier\ kills}}}{u_{\mathrm{carrier\ kills}}}+\frac{\Delta_{j,\mathrm{carrier\ damage}}}{u_{\mathrm{carrier\ damage}}}+\frac{\Delta_{j,\mathrm{carrier\ healing}}}{u_{\mathrm{carrier\ healing}}}\right)$$
+
+**The objective, in a mode with points to hold.**
+
+$$x_{j,\mathrm{obj}}=\frac{1}{u_{\mathrm{obj}}}\cdot\frac15\left(\frac{\Delta_{j,\mathrm{defence}}}{u_{\mathrm{defence}}}+\frac{\Delta_{j,\mathrm{captures}}}{u_{\mathrm{captures}}}+\frac{\Delta_{j,\mathrm{attackers\ killed}}}{u_{\mathrm{attackers\ killed}}}+\frac{\Delta_{j,\mathrm{defenders\ killed}}}{u_{\mathrm{defenders\ killed}}}+\frac{\Delta_{j,\mathrm{defenders\ healed}}}{u_{\mathrm{defenders\ healed}}}\right)$$
+
+A part that nobody moved in the match drops out and the 5 becomes the number of parts left.
+
+**An example with made-up levels.** Three players at one moment:
+
+| Player | damage | kills | assists | healing | taken | objective | sum of squares | share |
+|---|---|---|---|---|---|---|---|---|
+| fights | 1.0 | 0.9 | 1.0 | 0.0 | 0.5 | 0.2 | 3.10 | 59% |
+| heals | 0.1 | 0.0 | 0.0 | 1.0 | 0.7 | 0.2 | 1.54 | 29% |
+| does little | 0.5 | 0.3 | 0.3 | 0.0 | 0.4 | 0.0 | 0.59 | 11% |
+
+The three sums add up to 5.23, and each share is its sum over that total.
+
 ## Constants
 
 | Constant | Value | Why |
@@ -120,3 +158,22 @@ Found by that review on 179 recorded matches. Each is a decision still open, and
 - **Three of the six variables move together.** Damage and kills 0.74, damage and assists 0.60, kills and assists 0.60. Healing moves against all three. A player who only heals has one variable to stand out in, and a fighter has three.
 - **Damage taken separates least.** The median player takes 58% of what the most beaten player takes; in healing the median player does 7% of the best. And it counts in the player's favour whether they survived it or not.
 - **The newer parts of the objective exist only in recent matches.** Damage on the carrier is recorded in 3 of the 11 Chaosball matches, and the kills and healing at a point in half of the matches with points.
+
+## Where each piece comes from
+
+| Piece | Source |
+|---|---|
+| The share as a ratio with an exponent (step 5) | The ratio form of contest theory, where the exponent measures how decisive the difference in effort is: Tullock (1980), with its axioms in Skaperdas (1996) and Clark and Riis (1998). The same ratio is the choice rule of Luce (1959). |
+| The memory with a half-life (step 3) | The exponentially weighted moving average: Hunter (1986). |
+| The combination with an exponent (step 4) | The weighted power mean: Hardy, Littlewood and Pólya (1934). |
+| Equal weights, compared with weights computed from the data | Weights from contrast and redundancy: Diakoulaki, Mavrotas and Papayannakis (1995). |
+| The scale of the best player, the start of the count and the rule for the pauses (steps 2, 3 and 6) | Ours. The reasons and the measurements are in issue #144. |
+| Every number in this page | Measured on the matches recorded by the add-on. Tables in issue #144. |
+
+- Clark, D. J. and Riis, C. (1998). Contest success functions: an extension. *Economic Theory*, 11, 201–204. doi:10.1007/s001990050053
+- Diakoulaki, D., Mavrotas, G. and Papayannakis, L. (1995). Determining objective weights in multiple criteria problems: the CRITIC method. *Computers & Operations Research*, 22(7), 763–770. doi:10.1016/0305-0548(94)00059-H
+- Hardy, G. H., Littlewood, J. E. and Pólya, G. (1934). *Inequalities*. Cambridge University Press.
+- Hunter, J. S. (1986). The exponentially weighted moving average. *Journal of Quality Technology*, 18(4), 203–210. doi:10.1080/00224065.1986.11979014
+- Luce, R. D. (1959). *Individual Choice Behavior: A Theoretical Analysis*. Wiley.
+- Skaperdas, S. (1996). Contest success functions. *Economic Theory*, 7, 283–290. doi:10.1007/BF01213906
+- Tullock, G. (1980). Efficient rent seeking. In J. M. Buchanan, R. D. Tollison and G. Tullock (eds.), *Toward a Theory of the Rent-Seeking Society*. Texas A&M University Press.
