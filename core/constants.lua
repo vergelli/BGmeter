@@ -51,6 +51,8 @@ K.COLOR = {
 
 K.PRESENCE = {
     half_life_s = 45,
+    half_life_large_s = 90,
+    large_bands = 11,
     variables   = { "damage", "kills", "assists", "healing", "taken", "objective" },
     exponent    = 2,
     contrast    = 2,

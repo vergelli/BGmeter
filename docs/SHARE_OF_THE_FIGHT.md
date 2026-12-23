@@ -47,7 +47,7 @@ $$x_{j,\mathrm{obj}}(i)=\frac{1}{u_{\mathrm{obj}}}\cdot\frac{1}{|\Pi|}\sum_{p\in
 
 A variable that nobody moved in the match is left out of $V$.
 
-**3. Memory.** What a player did fades with a half-life $h$:
+**3. Memory.** What a player did fades with a half-life $h$, which depends on the size of the match (45 s up to ten players, 90 s from eleven):
 
 $$L_{j,v}(i)=L_{j,v}(i-1)\cdot 2^{-(t_i-t_{i-1})/h}+x_{j,v}(i)$$
 
@@ -118,7 +118,7 @@ The three sums add up to 5.23, and each share is its sum over that total.
 | Constant | Value | Why |
 |---|---|---|
 | Sample | 5 s | The scoreboard is read every 5 s during the match. |
-| Half-life $h$ | 45 s | Long enough to hold a fight together, short enough to show who carried and when. On trial against 60 s, which moves the chart a quarter less and changes no mean by more than 0.4 points on the trial matches. |
+| Half-life $h$ | 45 s up to ten players, 90 s from eleven | Long enough to hold a fight together, short enough to show who carried and when. In a large match a player fights in bursts: silences of 30 s or more between two hits take 31% of a player's playing time there, against 10% with eight players, and nine in ten silences last under 20 s against under 10 s (damage series of 34 and 82 recorded matches). The silences are twice as long, so the memory is twice as long and keeps the same relation to them. With 45 s in a large match a band halves while its player walks back, and the chart shows who is walking. |
 | Weights $w_v$ | equal | Constants that ship with the add-on, the same for everybody. Weights computed from the recorded matches by contrast and redundancy come out between 14 and 21% per variable, close to equal. Weights fitted to predict the winner came out with damage negative and no better on matches held out. |
 | Exponent $q$ | 2 | What a player stands out in counts more, so the player who does one thing very well holds an even part or more. |
 | Contrast $\gamma$ | 2 | Twice the activity, four times the band: whoever carried is hard to miss and whoever did little is a thin line. At 3 the largest band of a large match peaks at 36% of the whole chart. |

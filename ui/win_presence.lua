@@ -28,7 +28,7 @@ local HOVER_NAME = "BGMeterPresenceHover"
 local AXIS_LABEL = { damage = "damage", kills = "kills", assists = "assists", healing = "healing", taken = "taken", objective = "objective" }
 local TIP = "Each band is one player. Its height is that player's share of the match at that moment,\n"
     .. "from six things weighed the same: damage, kills, assists, healing, damage taken and the objective.\n"
-    .. "In each one the best player of the match counts as one. Memory of 45 seconds.\n"
+    .. "In each one the best player of the match counts as one. Memory of 45 seconds, 90 in the larger formats.\n"
     .. "Contrast 2: a player who does twice as much as another gets a band four times as tall.\n"
     .. "Dimmed stretches: the match was not running, before the gates open or between rounds.\n"
     .. "Your team sits at the bottom  ·  the white line parts the teams\n"
@@ -761,8 +761,8 @@ local function model_report(m)
     local KP = K.PRESENCE
     local A = BGMeter.zenimax.api
     add("--- model  ·  BGmeter %s  ·  api %s ---", tostring(K.VERSION), tostring(A.get_api_version and A.get_api_version() or "?"))
-    add("constants: %s  ·  exponent %s  ·  contrast %s, in use %s  ·  half-life %s s, in use %s",
-        table.concat(KP.variables, ","), tostring(KP.exponent), tostring(KP.contrast), tostring(Presence.contrast()), tostring(KP.half_life_s), tostring(Presence.half_life()))
+    add("constants: %s  ·  exponent %s  ·  contrast %s, in use %s  ·  half-life %s s, %s s from %s bands",
+        table.concat(KP.variables, ","), tostring(KP.exponent), tostring(KP.contrast), tostring(Presence.contrast()), tostring(KP.half_life_s), tostring(KP.half_life_large_s), tostring(KP.large_bands))
     add("controls in this client: polygon %s  ·  canvas %s  ·  composite %s",
         tostring(CT_POLYGON ~= nil), tostring(CT_CANVAS ~= nil), tostring(CT_TEXTURECOMPOSITE ~= nil))
     local model = m and Presence.model(m)
@@ -775,7 +775,7 @@ local function model_report(m)
     add("match %s  ·  %s  ·  result %s  ·  %d bands  ·  %d samples, first %d, counted %d  ·  %s  ·  my team %s",
         tostring(m.capturedAt), tostring(BGMeter.Profile.mode_key(m)), tostring(m.result), nb, model.n, model.first, model.counted,
         F.duration(model.tspan), tostring(model.localTeam))
-    add("variables in this match: %s%s", table.concat(model.axes, ","), model.old and "  (old recording)" or "")
+    add("variables in this match: %s%s  ·  half-life in use %s s", table.concat(model.axes, ","), model.old and "  (old recording)" or "", tostring(model.half))
     local pz = m.pz
     if type(pz) == "table" then
         add("stored summary: v%s  q %s  g %s  h %s  n %s  first %s  counted %s  objective rule %s  ·  %s ms  %s KB  ·  %s",
@@ -907,7 +907,8 @@ function W.memory_probe(arg)
     ST.model = nil
     if W.win and not W.win:IsHidden() then W.render(false) end
     local out = {
-        string.format("--- memory %s s  ·  constant %s s  ·  contrast %s ---", tostring(Presence.half_life()), tostring(K.PRESENCE.half_life_s), tostring(Presence.contrast())),
+        string.format("--- memory %s s  ·  constants %s s, %s s from %s bands  ·  contrast %s ---", tostring(ST.model and ST.model.half or Presence.half_life()),
+            tostring(K.PRESENCE.half_life_s), tostring(K.PRESENCE.half_life_large_s), tostring(K.PRESENCE.large_bands), tostring(Presence.contrast())),
     }
     if ST.model then
         out[#out + 1] = string.format("bands %d  ·  %.1f%% of the chart changes hands from one sample to the next", ST.model.nb, chart_motion(ST.model))

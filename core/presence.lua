@@ -20,8 +20,11 @@ end
 
 local trial_half
 
-function Presence.half_life()
-    return trial_half or K.PRESENCE.half_life_s
+function Presence.half_life(nb)
+    if trial_half then return trial_half end
+    local P = K.PRESENCE
+    if nb and nb >= P.large_bands then return P.half_life_large_s end
+    return P.half_life_s
 end
 
 function Presence.try_half_life(h)
@@ -247,7 +250,7 @@ function Presence.build(m)
     end
     if not i0 then return nil end
 
-    local half = Presence.half_life()
+    local half = Presence.half_life(nb)
     local q = P.exponent
     local g = Presence.contrast()
     local seconds = math.max(1, (t[i1] - t[i0]) / 1000)
