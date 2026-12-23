@@ -72,6 +72,7 @@ local function release(b)
     if b.pres_poly_pool then
         b.pres_poly_pool:release_all()
         b.pres_seam_pool:release_all()
+        b.pres_shade_pool:release_all()
     end
     poly_n, seam_n = 0, 0
     if b.presCanvas then b.presCanvas:SetHidden(true) end
@@ -205,20 +206,37 @@ local function place_rounds(b, m)
     end
 end
 
-local function place_veils(b)
+local function place_veils(b, shapes)
     local model = ST.model
     local list = model.pauses
     ST.veils = 0
     if not list then return end
+    local pw, H = ST.pw, ST.H
     for i = 1, #list do
-        local x0 = math.floor(list[i].a / model.tspan * ST.pw + 0.5)
-        local x1 = math.floor(list[i].b / model.tspan * ST.pw + 0.5)
+        local x0 = math.floor(list[i].a / model.tspan * pw + 0.5)
+        local x1 = math.floor(list[i].b / model.tspan * pw + 0.5)
         if x1 > x0 then
-            local r = b.pres_veil_pool:acquire()
-            r:ClearAnchors()
-            r:SetAnchor(TOPLEFT, b.presPlot, TOPLEFT, x0, 0)
-            r:SetDimensions(x1 - x0, ST.H)
-            r:SetHidden(false)
+            if shapes then
+                local c = b.pres_shade_pool:acquire()
+                c:ClearAnchors()
+                c:SetAnchor(TOPLEFT, b.presPlot, TOPLEFT, 0, 0)
+                c:SetDimensions(pw, H)
+                c:SetSmoothingEnabled(false)
+                c:SetBorderThickness(0, 0, 0)
+                c:SetCenterColor(VEIL[1], VEIL[2], VEIL[3], VEIL[4])
+                c:ClearPoints()
+                c:AddPoint(x0 / pw, 0)
+                c:AddPoint(x1 / pw, 0)
+                c:AddPoint(x1 / pw, 1)
+                c:AddPoint(x0 / pw, 1)
+                c:SetHidden(false)
+            else
+                local r = b.pres_veil_pool:acquire()
+                r:ClearAnchors()
+                r:SetAnchor(TOPLEFT, b.presPlot, TOPLEFT, x0, 0)
+                r:SetDimensions(x1 - x0, H)
+                r:SetHidden(false)
+            end
             ST.veils = ST.veils + 1
         end
     end
@@ -273,6 +291,11 @@ local function polygon_setup(b, model, pw, H)
             if r.SetDrawLevel then r:SetDrawLevel(2) end
             return r
         end, reset, "presence.seams")
+        b.pres_shade_pool = BGMeter.Plot.pool.new(function()
+            local r = P.polygon(b.presPlot)
+            if r.SetDrawLevel then r:SetDrawLevel(3) end
+            return r
+        end, reset, "presence.shades")
     end
     for k = 1, model.nb do
         local c = b.pres_poly_pool:acquire()
@@ -655,13 +678,14 @@ function SEC.presence(b, m, w, free, off, rows_h)
     end
     place_labels(b)
     place_rounds(b, m)
-    place_veils(b)
     if AREA.emitter == "polygons" and polygon_setup(b, model, pw, plot_h) then
+        place_veils(b, true)
         ST.nrect, ST.total = 0, 0
         Prof.exit("tl:presence")
         start_reveal(AREA.animate ~= false)
         return
     end
+    place_veils(b, false)
     Prof.exit("tl:presence")
     start_draw()
 end
@@ -761,7 +785,7 @@ local function model_report(m)
             AREA.emitter, AREA.border and "on" or "off", AREA.alpha, tostring(ST.by), ST.open and "full view" or "strip")
         local paused = 0
         for i = 1, #(model.pauses or {}) do paused = paused + (model.pauses[i].b - model.pauses[i].a) end
-        add("veils: %d on screen  ·  the match was not running for %s of %s", ST.veils or 0, F.duration(paused), F.duration(model.tspan))
+        add("veils: %d on screen as %s  ·  the match was not running for %s of %s", ST.veils or 0, (poly_n > 0) and "polygons" or "rectangles", F.duration(paused), F.duration(model.tspan))
     else
         add("chart: not on screen")
     end
@@ -1029,6 +1053,7 @@ function W.canvas_probe(arg)
     if not c then
         c = P.canvas(b.presPlot)
         if c then
+            if c.SetDrawLayer and DL_OVERLAY then c:SetDrawLayer(DL_OVERLAY) end
             if c.SetDrawLevel then c:SetDrawLevel(3) end
             if c.SetMouseEnabled then c:SetMouseEnabled(false) end
             b.presCanvas = c
