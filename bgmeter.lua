@@ -508,6 +508,8 @@ local function on_slash(args)
     elseif args == "perf reset" and BGMeter.Diag and BGMeter.Diag.on then
         BGMeter.Diag.reset()
         Log.say("perf counters reset")
+    elseif args:find("^probe area") == 1 and K.dev_tools() and BGMeter.UI._win.presence_probe then
+        BGMeter.UI.export.show_text(table.concat(BGMeter.UI._win.presence_probe(args:match("^probe area%s*(.*)$")), "\n"))
     elseif args:find("^probe anchors") == 1 and BGMeter.Diag and BGMeter.Diag.on then
         BGMeter.UI.export.show_text(table.concat(BGMeter.Diag.probe_anchors(tonumber(args:match("(%d+)"))), "\n"))
     elseif args:find("^gcprobe") == 1 and BGMeter.Diag and BGMeter.Diag.on then
