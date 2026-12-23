@@ -525,7 +525,7 @@ local function on_slash(args)
     elseif args == "tierup" then
         BGMeter.UI.tierup.demo()
     else
-        Log.say("dev: show, hide, toggle, last, demo, demo2, ap, dump, clear, debug, layers, mock <dm/dom/ck/ball/relic>, vet, vet claim, vetmock <below/r34/cap/h1/h2/h3/off>, perf, prof, prof reset, validate, validate reset, gcprobe [sec], sound [name], csa [rank], trophy, tierup, geo [on/off/dump/clear/mark], probe area [rects/polygons/quads] [cw/ccw] [smooth/plain]")
+        Log.say("dev: show, hide, toggle, last, demo, demo2, ap, dump, clear, debug, layers, mock <dm/dom/ck/ball/relic>, vet, vet claim, vetmock <below/r34/cap/h1/h2/h3/off>, perf, prof, prof reset, validate, validate reset, gcprobe [sec], sound [name], csa [rank], trophy, tierup, geo [on/off/dump/clear/mark], probe area [rects/polygons] [border/noborder] [soft/solid] [animate/still]")
     end
 end
 

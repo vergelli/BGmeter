@@ -41,10 +41,12 @@ local lines, parts = {}, {}
 local ROW_ON = { 1, 1, 1, K.ALPHA.row_hover }
 local ROW_OFF = { 0, 0, 0, 0 }
 local open_for = nil
-local PROBE = { emitter = "rects", ccw = false, smooth = true, border = 0, alpha = 1, dense = 1, count = 0, points = 0, read = 0, ms = 0 }
-local BORDER_TEX = "EsoUI/Art/MapPins/PolygonPinBorder.dds"
-local poly, poly_band, poly_n = {}, {}, 0
+local REVEAL_MS = 600
+local AREA = { emitter = "polygons", border = true, alpha = 1, points = 0, ms = 0 }
+local poly, poly_n = {}, 0
+local seam, seam_at, seam_n = {}, {}, 0
 local low, high = {}, {}
+local xs, si, su = {}, {}, {}
 
 local function events() return BGMeter.zenimax.events end
 
@@ -63,8 +65,11 @@ local function release(b)
     stop_draw()
     b.pres_pool:release_all()
     b.pres_line_pool:release_all()
-    if b.pres_poly_pool then b.pres_poly_pool:release_all() end
-    poly_n = 0
+    if b.pres_poly_pool then
+        b.pres_poly_pool:release_all()
+        b.pres_seam_pool:release_all()
+    end
+    poly_n, seam_n = 0, 0
     for i = 1, #b.presLabels do b.presLabels[i]:SetHidden(true) end
     b.presCursor:SetHidden(true)
     b.presProg:SetHidden(true)
@@ -214,9 +219,8 @@ local function apply_hover(b, k, from_row)
         end
     end
     for j = 1, poly_n do
-        local bk = poly_band[j]
-        if old == nil or k == nil or bk == old or bk == k then
-            poly[j]:SetAlpha((k == nil or bk == k) and 1 or DIM)
+        if old == nil or k == nil or j == old or j == k then
+            poly[j]:SetAlpha((k == nil or j == k) and 1 or DIM)
         end
     end
     if not from_row then
@@ -225,97 +229,145 @@ local function apply_hover(b, k, from_row)
     end
 end
 
-local function shape(b, k, pw, H)
-    local c = b.pres_poly_pool:acquire()
-    c:ClearAnchors()
-    c:SetAnchor(TOPLEFT, b.presPlot, TOPLEFT, 0, 0)
-    c:SetDimensions(pw, H)
-    c:ClearPoints()
-    if POLYGON_POINT_LAYOUT_CLOCKWISE and POLYGON_POINT_LAYOUT_COUNTER_CLOCKWISE then
-        c:SetPointLayout(PROBE.ccw and POLYGON_POINT_LAYOUT_COUNTER_CLOCKWISE or POLYGON_POINT_LAYOUT_CLOCKWISE)
-    end
-    c:SetSmoothingEnabled(PROBE.smooth)
-    if PROBE.border > 0 then
-        if POLYGON_BORDER_DIRECTION_IN then c:SetBorderDirection(POLYGON_BORDER_DIRECTION_IN) end
-        if PROBE.border == 2 then c:SetBorderTexture(BORDER_TEX) end
-        c:SetBorderThickness(1, 1, 0)
-        c:SetBorderColor(0, 0, 0, 0.85)
-    else
-        c:SetBorderThickness(0, 0, 0)
-    end
-    c:SetCenterColor(col_r[k], col_g[k], col_b[k], PROBE.alpha)
-    c:SetAlpha((ST.hover and ST.hover ~= k) and DIM or 1)
-    c:SetHidden(false)
-    poly_n = poly_n + 1
-    poly[poly_n], poly_band[poly_n] = c, k
-    return c
-end
-
-local function draw_polygons(b, model, pw, H)
+local function polygon_setup(b, model, pw, H)
     if not CT_POLYGON then return false end
     if not b.pres_poly_pool then
-        b.pres_poly_pool = BGMeter.Plot.pool.new(function() return P.polygon(b.presPlot) end,
-            function(r) r:SetHidden(true); r:ClearAnchors() end, "presence.polys")
+        local reset = function(r) r:SetHidden(true); r:ClearAnchors() end
+        b.pres_poly_pool = BGMeter.Plot.pool.new(function() return P.polygon(b.presPlot) end, reset, "presence.polys")
+        b.pres_seam_pool = BGMeter.Plot.pool.new(function()
+            local r = P.polygon(b.presPlot)
+            if r.SetDrawLevel then r:SetDrawLevel(2) end
+            return r
+        end, reset, "presence.seams")
     end
-    local A = BGMeter.zenimax.api
-    local clock = type(A.now_ms) == "function"
-    local t0 = clock and A.now_ms() or 0
+    for k = 1, model.nb do
+        local c = b.pres_poly_pool:acquire()
+        c:ClearAnchors()
+        c:SetAnchor(TOPLEFT, b.presPlot, TOPLEFT, 0, 0)
+        c:SetDimensions(pw, H)
+        c:SetSmoothingEnabled(false)
+        if AREA.border then
+            if POLYGON_BORDER_DIRECTION_IN then c:SetBorderDirection(POLYGON_BORDER_DIRECTION_IN) end
+            c:SetBorderThickness(1, 1, 0)
+            c:SetBorderColor(0, 0, 0, 0.85)
+        else
+            c:SetBorderThickness(0, 0, 0)
+        end
+        c:SetCenterColor(col_r[k], col_g[k], col_b[k], AREA.alpha)
+        c:SetAlpha((ST.hover and ST.hover ~= k) and DIM or 1)
+        c:ClearPoints()
+        c:SetHidden(false)
+        poly[k] = c
+        if k < model.nb and model.bands[k].team ~= model.bands[k + 1].team then
+            local e = b.pres_seam_pool:acquire()
+            e:ClearAnchors()
+            e:SetAnchor(TOPLEFT, b.presPlot, TOPLEFT, 0, 0)
+            e:SetDimensions(pw, H)
+            e:SetSmoothingEnabled(false)
+            e:SetBorderThickness(0, 0, 0)
+            e:SetCenterColor(1, 1, 1, 0.9)
+            e:ClearPoints()
+            e:SetHidden(false)
+            seam_n = seam_n + 1
+            seam[seam_n], seam_at[seam_n] = e, k
+        end
+    end
+    poly_n = model.nb
+    return true
+end
+
+local function polygon_points(model, front, H)
     local n, t, tspan = model.n, model.t, model.tspan
-    local quads, ccw = PROBE.emitter == "quads", PROBE.ccw
-    local lead = t[1] > 0
-    local points = 0
+    local cnt = 0
+    if t[1] > 0 then
+        cnt = 1
+        xs[1], si[1], su[1] = 0, 1, 0
+    end
+    local limit = front * tspan
+    for i = 1, n do
+        if t[i] <= limit then
+            cnt = cnt + 1
+            xs[cnt], si[cnt], su[cnt] = t[i] / tspan, i, 0
+        elseif i > 1 and t[i - 1] < limit then
+            cnt = cnt + 1
+            xs[cnt], si[cnt], su[cnt] = front, i - 1, (limit - t[i - 1]) / (t[i] - t[i - 1])
+            break
+        else
+            break
+        end
+    end
+    local thick = 1 / H
+    local next_seam = 1
     for i = 1, n do low[i] = 0 end
     for k = 1, model.nb do
         local s = model.share[k]
         for i = 1, n do high[i] = low[i] + s[i] end
-        if quads then
-            for i = lead and 0 or 1, n - 1 do
-                local a = (i == 0) and 1 or i
-                local x0, x1 = (i == 0) and 0 or t[i] / tspan, t[i + 1] / tspan
-                if x1 > x0 and (high[a] > low[a] or high[i + 1] > low[i + 1]) then
-                    local c = shape(b, k, pw, H)
-                    if ccw then
-                        c:AddPoint(x0, 1 - low[a])
-                        c:AddPoint(x1, 1 - low[i + 1])
-                        c:AddPoint(x1, 1 - high[i + 1])
-                        c:AddPoint(x0, 1 - high[a])
-                    else
-                        c:AddPoint(x0, 1 - high[a])
-                        c:AddPoint(x1, 1 - high[i + 1])
-                        c:AddPoint(x1, 1 - low[i + 1])
-                        c:AddPoint(x0, 1 - low[a])
-                    end
-                    points = points + 4
-                end
+        local c = poly[k]
+        c:ClearPoints()
+        for j = 1, cnt do
+            local i, u = si[j], su[j]
+            local v = high[i]
+            if u > 0 then v = v + (high[i + 1] - v) * u end
+            c:AddPoint(xs[j], 1 - v)
+        end
+        for j = cnt, 1, -1 do
+            local i, u = si[j], su[j]
+            local v = low[i]
+            if u > 0 then v = v + (low[i + 1] - v) * u end
+            c:AddPoint(xs[j], 1 - v)
+        end
+        if next_seam <= seam_n and seam_at[next_seam] == k then
+            local e = seam[next_seam]
+            next_seam = next_seam + 1
+            e:ClearPoints()
+            for j = 1, cnt do
+                local i, u = si[j], su[j]
+                local v = high[i]
+                if u > 0 then v = v + (high[i + 1] - v) * u end
+                e:AddPoint(xs[j], 1 - v - thick)
             end
-        else
-            local c = shape(b, k, pw, H)
-            local near, far = ccw and low or high, ccw and high or low
-            local m = PROBE.dense
-            if lead then c:AddPoint(0, 1 - near[1]) end
-            for i = 1, n - 1 do
-                for s = 0, m - 1 do
-                    local u = s / m
-                    c:AddPoint((t[i] + (t[i + 1] - t[i]) * u) / tspan, 1 - (near[i] + (near[i + 1] - near[i]) * u))
-                end
+            for j = cnt, 1, -1 do
+                local i, u = si[j], su[j]
+                local v = high[i]
+                if u > 0 then v = v + (high[i + 1] - v) * u end
+                e:AddPoint(xs[j], 1 - v + thick)
             end
-            c:AddPoint(t[n] / tspan, 1 - near[n])
-            c:AddPoint(t[n] / tspan, 1 - far[n])
-            for i = n - 1, 1, -1 do
-                for s = m - 1, 0, -1 do
-                    local u = s / m
-                    c:AddPoint((t[i] + (t[i + 1] - t[i]) * u) / tspan, 1 - (far[i] + (far[i + 1] - far[i]) * u))
-                end
-            end
-            if lead then c:AddPoint(0, 1 - far[1]) end
-            points = points + 2 * ((n - 1) * m + 1) + (lead and 2 or 0)
         end
         for i = 1, n do low[i] = high[i] end
     end
-    PROBE.count, PROBE.points = poly_n, points
-    PROBE.read = (poly_n > 0) and poly[1]:GetNumPoints() or 0
-    PROBE.ms = clock and (A.now_ms() - t0) or 0
-    return true
+    AREA.points = 2 * cnt * (model.nb + seam_n)
+end
+
+local function reveal_tick()
+    local b = W.battle
+    if not ST.model or ST.done or W.win:IsHidden() or b.presPlot:IsHidden() then
+        stop_draw()
+        return
+    end
+    Prof.enter("tl:presence.draw")
+    local A = BGMeter.zenimax.api
+    local front = 1
+    if ST.reveal0 and type(A.now_ms) == "function" then
+        front = (A.now_ms() - ST.reveal0) / REVEAL_MS
+        if front > 1 then front = 1 end
+    end
+    polygon_points(ST.model, front, ST.H)
+    ST.steps = ST.steps + 1
+    if front >= 1 then
+        ST.done = true
+        stop_draw()
+    end
+    Prof.exit("tl:presence.draw")
+end
+
+local function start_reveal(animate)
+    local A = BGMeter.zenimax.api
+    ST.reveal0 = (animate and type(A.now_ms) == "function") and A.now_ms() or nil
+    reveal_tick()
+    if not ST.done and not ST.ticking then
+        ST.ticking = true
+        events().register_update(DRAW_NAME, 0, reveal_tick)
+    end
 end
 
 local function card_text(k, fx)
@@ -543,7 +595,9 @@ function SEC.presence(b, m, w, free, off, rows_h)
     b.presPlot:SetHidden(false)
 
     if ST.model == model and ST.H == plot_h and ST.pw == pw and ST.by == by and ST.open == open then
-        if not ST.done and not ST.ticking then start_draw() end
+        if not ST.done and not ST.ticking then
+            if poly_n > 0 then start_reveal(false) else start_draw() end
+        end
         return
     end
     Prof.enter("tl:presence")
@@ -558,9 +612,10 @@ function SEC.presence(b, m, w, free, off, rows_h)
     end
     place_labels(b)
     place_rounds(b, m)
-    if PROBE.emitter ~= "rects" and draw_polygons(b, model, pw, plot_h) then
-        ST.nrect, ST.total, ST.done = 0, 0, true
+    if AREA.emitter == "polygons" and polygon_setup(b, model, pw, plot_h) then
+        ST.nrect, ST.total = 0, 0
         Prof.exit("tl:presence")
+        start_reveal(AREA.animate ~= false)
         return
     end
     Prof.exit("tl:presence")
@@ -569,40 +624,33 @@ end
 
 function W.presence_probe(arg)
     for word in (arg or ""):gmatch("%S+") do
-        if word == "rects" or word == "polygons" or word == "quads" then PROBE.emitter = word
-        elseif word == "ccw" then PROBE.ccw = true
-        elseif word == "cw" then PROBE.ccw = false
-        elseif word == "plain" then PROBE.smooth = false
-        elseif word == "smooth" then PROBE.smooth = true
-        elseif word == "border" then PROBE.border = 1
-        elseif word == "bordertex" then PROBE.border = 2
-        elseif word == "noborder" then PROBE.border = 0
-        elseif word == "soft" then PROBE.alpha = 0.8
-        elseif word == "solid" then PROBE.alpha = 1
-        elseif word:find("^dense") then PROBE.dense = math.max(1, math.min(16, tonumber(word:match("(%d+)")) or 4))
-        elseif word == "sparse" then PROBE.dense = 1
+        if word == "rects" or word == "polygons" then AREA.emitter = word
+        elseif word == "border" then AREA.border = true
+        elseif word == "noborder" then AREA.border = false
+        elseif word == "soft" then AREA.alpha = 0.8
+        elseif word == "solid" then AREA.alpha = 1
+        elseif word == "still" then AREA.animate = false
+        elseif word == "animate" then AREA.animate = true
         end
     end
-    PROBE.count, PROBE.points, PROBE.read, PROBE.ms = 0, 0, 0, 0
     ST.model = nil
     if W.win and not W.win:IsHidden() then W.render(false) end
     local out = {
-        string.format("--- area probe  ·  %s  ·  %s  ·  smoothing %s  ·  border %d  ·  alpha %.1f  ·  dense x%d ---", PROBE.emitter,
-            PROBE.ccw and "counter-clockwise" or "clockwise", PROBE.smooth and "on" or "off", PROBE.border, PROBE.alpha, PROBE.dense),
+        string.format("--- area  ·  %s  ·  border %s  ·  alpha %.1f  ·  %s ---", AREA.emitter, AREA.border and "on" or "off", AREA.alpha,
+            (AREA.animate ~= false) and "animated" or "still"),
         "polygon control in this client: " .. tostring(CT_POLYGON ~= nil),
     }
     if ST.model then
         out[#out + 1] = string.format("bands %d  ·  samples %d  ·  plot %d x %d", ST.model.nb, ST.model.n, ST.pw, ST.H)
-        if PROBE.count > 0 then
-            out[#out + 1] = string.format("polygons %d  ·  points sent %d  ·  points the first one holds %d  ·  %d ms to build",
-                PROBE.count, PROBE.points, PROBE.read, PROBE.ms)
+        if poly_n > 0 then
+            out[#out + 1] = string.format("polygons %d  ·  team lines %d  ·  points per frame %d", poly_n, seam_n, AREA.points)
         else
             out[#out + 1] = string.format("rectangles %d  ·  line runs %d  ·  %d columns", ST.nrect, ST.total - ST.nrect, ST.lay.cols)
         end
     else
         out[#out + 1] = "no chart on screen: open a match that has one first"
     end
-    out[#out + 1] = "usage: /bgmeter probe area [rects|polygons|quads] [cw|ccw] [smooth|plain] [border|bordertex|noborder] [soft|solid] [dense4|sparse]"
+    out[#out + 1] = "usage: /bgmeter probe area [rects|polygons] [border|noborder] [soft|solid] [animate|still]"
     return out
 end
 
