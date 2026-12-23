@@ -41,7 +41,8 @@ local lines, parts = {}, {}
 local ROW_ON = { 1, 1, 1, K.ALPHA.row_hover }
 local ROW_OFF = { 0, 0, 0, 0 }
 local open_for = nil
-local PROBE = { emitter = "rects", ccw = false, smooth = true, count = 0, points = 0, read = 0, ms = 0 }
+local PROBE = { emitter = "rects", ccw = false, smooth = true, border = 0, alpha = 1, dense = 1, count = 0, points = 0, read = 0, ms = 0 }
+local BORDER_TEX = "EsoUI/Art/MapPins/PolygonPinBorder.dds"
 local poly, poly_band, poly_n = {}, {}, 0
 local low, high = {}, {}
 
@@ -234,8 +235,15 @@ local function shape(b, k, pw, H)
         c:SetPointLayout(PROBE.ccw and POLYGON_POINT_LAYOUT_COUNTER_CLOCKWISE or POLYGON_POINT_LAYOUT_CLOCKWISE)
     end
     c:SetSmoothingEnabled(PROBE.smooth)
-    c:SetBorderThickness(0, 0, 0)
-    c:SetCenterColor(col_r[k], col_g[k], col_b[k], 1)
+    if PROBE.border > 0 then
+        if POLYGON_BORDER_DIRECTION_IN then c:SetBorderDirection(POLYGON_BORDER_DIRECTION_IN) end
+        if PROBE.border == 2 then c:SetBorderTexture(BORDER_TEX) end
+        c:SetBorderThickness(1, 1, 0)
+        c:SetBorderColor(0, 0, 0, 0.85)
+    else
+        c:SetBorderThickness(0, 0, 0)
+    end
+    c:SetCenterColor(col_r[k], col_g[k], col_b[k], PROBE.alpha)
     c:SetAlpha((ST.hover and ST.hover ~= k) and DIM or 1)
     c:SetHidden(false)
     poly_n = poly_n + 1
@@ -283,11 +291,24 @@ local function draw_polygons(b, model, pw, H)
         else
             local c = shape(b, k, pw, H)
             local near, far = ccw and low or high, ccw and high or low
+            local m = PROBE.dense
             if lead then c:AddPoint(0, 1 - near[1]) end
-            for i = 1, n do c:AddPoint(t[i] / tspan, 1 - near[i]) end
-            for i = n, 1, -1 do c:AddPoint(t[i] / tspan, 1 - far[i]) end
+            for i = 1, n - 1 do
+                for s = 0, m - 1 do
+                    local u = s / m
+                    c:AddPoint((t[i] + (t[i + 1] - t[i]) * u) / tspan, 1 - (near[i] + (near[i + 1] - near[i]) * u))
+                end
+            end
+            c:AddPoint(t[n] / tspan, 1 - near[n])
+            c:AddPoint(t[n] / tspan, 1 - far[n])
+            for i = n - 1, 1, -1 do
+                for s = m - 1, 0, -1 do
+                    local u = s / m
+                    c:AddPoint((t[i] + (t[i + 1] - t[i]) * u) / tspan, 1 - (far[i] + (far[i + 1] - far[i]) * u))
+                end
+            end
             if lead then c:AddPoint(0, 1 - far[1]) end
-            points = points + 2 * n + (lead and 2 or 0)
+            points = points + 2 * ((n - 1) * m + 1) + (lead and 2 or 0)
         end
         for i = 1, n do low[i] = high[i] end
     end
@@ -553,14 +574,21 @@ function W.presence_probe(arg)
         elseif word == "cw" then PROBE.ccw = false
         elseif word == "plain" then PROBE.smooth = false
         elseif word == "smooth" then PROBE.smooth = true
+        elseif word == "border" then PROBE.border = 1
+        elseif word == "bordertex" then PROBE.border = 2
+        elseif word == "noborder" then PROBE.border = 0
+        elseif word == "soft" then PROBE.alpha = 0.8
+        elseif word == "solid" then PROBE.alpha = 1
+        elseif word:find("^dense") then PROBE.dense = math.max(1, math.min(16, tonumber(word:match("(%d+)")) or 4))
+        elseif word == "sparse" then PROBE.dense = 1
         end
     end
     PROBE.count, PROBE.points, PROBE.read, PROBE.ms = 0, 0, 0, 0
     ST.model = nil
     if W.win and not W.win:IsHidden() then W.render(false) end
     local out = {
-        string.format("--- area probe  ·  %s  ·  %s  ·  smoothing %s ---", PROBE.emitter,
-            PROBE.ccw and "counter-clockwise" or "clockwise", PROBE.smooth and "on" or "off"),
+        string.format("--- area probe  ·  %s  ·  %s  ·  smoothing %s  ·  border %d  ·  alpha %.1f  ·  dense x%d ---", PROBE.emitter,
+            PROBE.ccw and "counter-clockwise" or "clockwise", PROBE.smooth and "on" or "off", PROBE.border, PROBE.alpha, PROBE.dense),
         "polygon control in this client: " .. tostring(CT_POLYGON ~= nil),
     }
     if ST.model then
@@ -574,7 +602,7 @@ function W.presence_probe(arg)
     else
         out[#out + 1] = "no chart on screen: open a match that has one first"
     end
-    out[#out + 1] = "usage: /bgmeter probe area [rects|polygons|quads] [cw|ccw] [smooth|plain]"
+    out[#out + 1] = "usage: /bgmeter probe area [rects|polygons|quads] [cw|ccw] [smooth|plain] [border|bordertex|noborder] [soft|solid] [dense4|sparse]"
     return out
 end
 
