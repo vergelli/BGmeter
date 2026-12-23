@@ -18,6 +18,17 @@ function Presence.try_contrast(g)
     for m in pairs(memo) do memo[m] = nil end
 end
 
+local trial_half
+
+function Presence.half_life()
+    return trial_half or K.PRESENCE.half_life_s
+end
+
+function Presence.try_half_life(h)
+    trial_half = h
+    for m in pairs(memo) do memo[m] = nil end
+end
+
 local function clean(nm)
     return (nm:gsub("%^.*$", ""))
 end
@@ -224,7 +235,7 @@ function Presence.build(m)
     end
     if not i0 then return nil end
 
-    local half = P.half_life_s
+    local half = Presence.half_life()
     local q = P.exponent
     local g = Presence.contrast()
     local seconds = math.max(1, (t[i1] - t[i0]) / 1000)
@@ -324,7 +335,7 @@ function Presence.build(m)
         nb = nb, bands = bands, share = share,
         axes = axes, old = (#axes == 1 and axes[1] == "damage"),
         first = i0, localTeam = localTeam, contrast = g,
-        pauses = pauses, counted = span,
+        pauses = pauses, counted = span, half = half,
     }
 end
 
@@ -344,7 +355,7 @@ function Presence.digest(m)
         }
     end
     return {
-        v = 1, q = K.PRESENCE.exponent, h = K.PRESENCE.half_life_s, g = model.contrast,
+        v = 1, q = K.PRESENCE.exponent, h = model.half, g = model.contrast,
         vars = table.concat(model.axes, ","), n = model.n, first = model.first, cn = model.counted,
         ms = (now and now() or 0) - t0,
         kb = math.floor(collectgarbage("count") - kb0 + 0.5),

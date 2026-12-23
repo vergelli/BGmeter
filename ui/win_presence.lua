@@ -45,7 +45,7 @@ local ROW_ON = { 1, 1, 1, K.ALPHA.row_hover }
 local ROW_OFF = { 0, 0, 0, 0 }
 local open_for = nil
 local REVEAL_MS = 600
-local AREA = { emitter = "polygons", border = false, alpha = 1, points = 0, ms = 0 }
+local AREA = { emitter = "polygons", border = false, alpha = 1, points = 0, ms = 0, seam = "white", seam_w = 1 }
 local poly, poly_n = {}, 0
 local seam, seam_at, seam_n = {}, {}, 0
 local low, high = {}, {}
@@ -78,6 +78,7 @@ local function release(b)
     if b.presCanvas then b.presCanvas:SetHidden(true) end
     for i = 1, #b.presLabels do b.presLabels[i]:SetHidden(true) end
     b.presCursor:SetHidden(true)
+    if b.presCursorShape then b.presCursorShape:SetHidden(true) end
     b.presProg:SetHidden(true)
     ST.model, ST.lay, ST.hover, ST.cardBand, ST.cardCol = nil, nil, nil, nil, nil
     ST.drawn, ST.total, ST.nrect, ST.steps, ST.done = 0, 0, 0, 0, false
@@ -296,7 +297,18 @@ local function polygon_setup(b, model, pw, H)
             if r.SetDrawLevel then r:SetDrawLevel(3) end
             return r
         end, reset, "presence.shades")
+        b.presCursorShape = P.polygon(b.presPlot)
+        if b.presCursorShape.SetDrawLevel then b.presCursorShape:SetDrawLevel(4) end
     end
+    local cs = b.presCursorShape
+    cs:ClearAnchors()
+    cs:SetAnchor(TOPLEFT, b.presPlot, TOPLEFT, 0, 0)
+    cs:SetDimensions(pw, H)
+    cs:SetSmoothingEnabled(false)
+    cs:SetBorderThickness(0, 0, 0)
+    cs:SetCenterColor(1, 1, 1, 0.45)
+    cs:SetHidden(true)
+    local ink = (AREA.seam == "black") and 0 or 1
     for k = 1, model.nb do
         local c = b.pres_poly_pool:acquire()
         c:ClearAnchors()
@@ -322,7 +334,7 @@ local function polygon_setup(b, model, pw, H)
             e:SetDimensions(pw, H)
             e:SetSmoothingEnabled(false)
             e:SetBorderThickness(0, 0, 0)
-            e:SetCenterColor(1, 1, 1, 0.9)
+            e:SetCenterColor(ink, ink, ink, 0.9)
             e:ClearPoints()
             e:SetHidden(false)
             seam_n = seam_n + 1
@@ -353,7 +365,7 @@ local function polygon_points(model, front, H)
             break
         end
     end
-    local thick = 1 / H
+    local thick = AREA.seam_w / H
     local next_seam = 1
     for i = 1, n do low[i] = 0 end
     for k = 1, model.nb do
@@ -477,6 +489,7 @@ local function hover_poll()
     apply_hover(b, k)
     if not k then
         b.presCursor:SetHidden(true)
+        if b.presCursorShape then b.presCursorShape:SetHidden(true) end
         ST.cardBand, ST.cardCol = nil, nil
         if U.card_hide then U.card_hide() end
         return
@@ -485,6 +498,17 @@ local function hover_poll()
     b.presCursor:SetAnchor(TOPLEFT, b.presPlot, TOPLEFT, math.floor(fx * ST.pw), 0)
     b.presCursor:SetDimensions(1, ST.H)
     b.presCursor:SetHidden(false)
+    if poly_n > 0 and b.presCursorShape then
+        local shape = b.presCursorShape
+        local f0 = math.floor(fx * ST.pw) / ST.pw
+        local f1 = f0 + 1 / ST.pw
+        shape:ClearPoints()
+        shape:AddPoint(f0, 0)
+        shape:AddPoint(f1, 0)
+        shape:AddPoint(f1, 1)
+        shape:AddPoint(f0, 1)
+        shape:SetHidden(false)
+    end
     local col = math.floor(fx * ST.lay.cols)
     if ST.cardBand ~= k or ST.cardCol ~= col then
         ST.cardBand, ST.cardCol = k, col
@@ -511,6 +535,7 @@ function W._presence_hover_stop()
     apply_hover(b, nil)
     ST.cardBand, ST.cardCol = nil, nil
     b.presCursor:SetHidden(true)
+    if b.presCursorShape then b.presCursorShape:SetHidden(true) end
     if b.cursor then b.cursor:SetHidden(true) end
     if U.card_hide then U.card_hide() end
 end
@@ -699,13 +724,17 @@ function W.presence_probe(arg)
         elseif word == "solid" then AREA.alpha = 1
         elseif word == "still" then AREA.animate = false
         elseif word == "animate" then AREA.animate = true
+        elseif word == "whiteline" then AREA.seam = "white"
+        elseif word == "blackline" then AREA.seam = "black"
+        elseif word == "thickline" then AREA.seam_w = 2
+        elseif word == "thinline" then AREA.seam_w = 1
         end
     end
     ST.model = nil
     if W.win and not W.win:IsHidden() then W.render(false) end
     local out = {
-        string.format("--- area  ·  %s  ·  border %s  ·  alpha %.1f  ·  %s ---", AREA.emitter, AREA.border and "on" or "off", AREA.alpha,
-            (AREA.animate ~= false) and "animated" or "still"),
+        string.format("--- area  ·  %s  ·  border %s  ·  alpha %.1f  ·  %s  ·  team line %s, %s ---", AREA.emitter, AREA.border and "on" or "off", AREA.alpha,
+            (AREA.animate ~= false) and "animated" or "still", AREA.seam, (AREA.seam_w > 1) and "thick" or "thin"),
         "polygon control in this client: " .. tostring(CT_POLYGON ~= nil),
     }
     if ST.model then
@@ -718,7 +747,7 @@ function W.presence_probe(arg)
     else
         out[#out + 1] = "no chart on screen: open a match that has one first"
     end
-    out[#out + 1] = "usage: /bgmeter probe area [rects|polygons] [border|noborder] [soft|solid] [animate|still]"
+    out[#out + 1] = "usage: /bgmeter probe area [rects|polygons] [border|noborder] [soft|solid] [animate|still] [whiteline|blackline] [thinline|thickline]"
     return out
 end
 
@@ -732,8 +761,8 @@ local function model_report(m)
     local KP = K.PRESENCE
     local A = BGMeter.zenimax.api
     add("--- model  ·  BGmeter %s  ·  api %s ---", tostring(K.VERSION), tostring(A.get_api_version and A.get_api_version() or "?"))
-    add("constants: %s  ·  exponent %s  ·  contrast %s, in use %s  ·  half-life %s s",
-        table.concat(KP.variables, ","), tostring(KP.exponent), tostring(KP.contrast), tostring(Presence.contrast()), tostring(KP.half_life_s))
+    add("constants: %s  ·  exponent %s  ·  contrast %s, in use %s  ·  half-life %s s, in use %s",
+        table.concat(KP.variables, ","), tostring(KP.exponent), tostring(KP.contrast), tostring(Presence.contrast()), tostring(KP.half_life_s), tostring(Presence.half_life()))
     add("controls in this client: polygon %s  ·  canvas %s  ·  composite %s",
         tostring(CT_POLYGON ~= nil), tostring(CT_CANVAS ~= nil), tostring(CT_TEXTURECOMPOSITE ~= nil))
     local model = m and Presence.model(m)
@@ -752,7 +781,7 @@ local function model_report(m)
         add("stored summary: v%s  q %s  g %s  h %s  n %s  first %s  counted %s  ·  %s ms  %s KB  ·  %s",
             tostring(pz.v), tostring(pz.q), tostring(pz.g or 1), tostring(pz.h), tostring(pz.n), tostring(pz.first), tostring(pz.cn or "all"),
             tostring(pz.ms), tostring(pz.kb), tostring(pz.vars))
-        if pz.q == KP.exponent and (pz.g or 1) == model.contrast and pz.h == KP.half_life_s and pz.n == model.n
+        if pz.q == KP.exponent and (pz.g or 1) == model.contrast and pz.h == model.half and pz.n == model.n
             and pz.vars == table.concat(model.axes, ",")
             and (pz.cn or ((pz.n or 0) - (pz.first or 1) + 1)) == model.counted then
             local seen, wa, wk, same = 0, 0, 0, 0
@@ -855,6 +884,52 @@ function W.model_probe()
     return out
 end
 
+local function chart_motion(model)
+    local moved, steps = 0, 0
+    for i = model.first + 1, model.n do
+        local d = 0
+        for k = 1, model.nb do d = d + math.abs(model.share[k][i] - model.share[k][i - 1]) end
+        moved = moved + d / 2
+        steps = steps + 1
+    end
+    return (steps > 0) and (moved / steps * 100) or 0
+end
+
+function W.memory_probe(arg)
+    local word = (arg or ""):match("%S+")
+    local h = tonumber(word)
+    if word == "off" then
+        Presence.try_half_life(nil)
+    elseif h and h >= 10 and h <= 300 then
+        Presence.try_half_life(h)
+    end
+    ST.model = nil
+    if W.win and not W.win:IsHidden() then W.render(false) end
+    local out = {
+        string.format("--- memory %s s  ·  constant %s s  ·  contrast %s ---", tostring(Presence.half_life()), tostring(K.PRESENCE.half_life_s), tostring(Presence.contrast())),
+    }
+    if ST.model then
+        out[#out + 1] = string.format("bands %d  ·  %.1f%% of the chart changes hands from one sample to the next", ST.model.nb, chart_motion(ST.model))
+    else
+        out[#out + 1] = "no chart on screen: open a match that has one first"
+    end
+    out[#out + 1] = "usage: /bgmeter probe memory [45|60|90|off]  ·  any value from 10 to 300 seconds, off goes back to the constant"
+    return out
+end
+
+function U.presence_note(m, pres, cont_h, rows_h, chart_off, free)
+    if not K.dev_tools() or not m or type(m.pz) ~= "table" or Prefs.get("show_presence") == false then return end
+    if pres and free >= BAR_H then return end
+    local sv = BGMeter.zenimax.savedvars.get()
+    if not sv then return end
+    local A = BGMeter.zenimax.api
+    local list = sv.devNotes or {}
+    sv.devNotes = list
+    list[#list + 1] = string.format("%s  chart bar not shown  ·  match %s  ·  model %s  ·  container %s  rows %s  strips %s  free %s",
+        tostring(A.get_timestamp and A.get_timestamp() or 0), tostring(m.capturedAt), tostring(pres), tostring(cont_h), tostring(rows_h), tostring(chart_off), tostring(free))
+    while #list > 20 do table.remove(list, 1) end
+end
+
 function W.contrast_probe(arg)
     local word = (arg or ""):match("%S+")
     local g = tonumber(word)
@@ -884,6 +959,7 @@ function W.contrast_probe(arg)
             hi.mean * 100, hi.mean / even, hi.peak * 100)
         out[#out + 1] = string.format("smallest band: %.1f%% on average, x%.2f of an even part", lo.mean * 100, lo.mean / even)
         out[#out + 1] = string.format("over twice an even part: %d  ·  under half of one: %d", over, under)
+        out[#out + 1] = string.format("%.1f%% of the chart changes hands from one sample to the next", chart_motion(model))
     else
         out[#out + 1] = "no chart on screen: open a match that has one first"
     end
