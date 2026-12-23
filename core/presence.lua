@@ -199,21 +199,33 @@ function Presence.build(m)
         local name = P.variables[a]
         local parts = {}
         if name == "objective" then
-            local fields = Profile and Profile.objective_fields(Profile.mode_key(m)) or nil
-            for f = 1, #(fields or {}) do
-                local part = gather(bands, fields[f], n, any)
-                if part.max > 0 then parts[#parts + 1] = part end
+            local kind = Profile and Profile.objective_kind(Profile.mode_key(m)) or nil
+            local groups = kind and P.objective[kind] or nil
+            local held = 0
+            for gi = 1, #(groups or {}) do
+                local from = #parts + 1
+                for f = 1, #groups[gi] do
+                    local part = gather(bands, groups[gi][f], n, any)
+                    if part.max > 0 then parts[#parts + 1] = part end
+                end
+                if #parts >= from then
+                    held = held + 1
+                    for f = from, #parts do parts[f].w = 1 / (#parts - from + 1) end
+                end
             end
+            for f = 1, #parts do parts[f].w = parts[f].w / held end
         else
             local part = gather(bands, name, n, any)
-            if part.max > 0 then parts[1] = part end
+            if part.max > 0 then
+                part.w = 1
+                parts[1] = part
+            end
         end
         if #parts > 0 then
             local top = 0
             for b = 1, nb do
                 local v = 0
-                for f = 1, #parts do v = v + parts[f].tot[b] / parts[f].max end
-                v = v / #parts
+                for f = 1, #parts do v = v + parts[f].w * parts[f].tot[b] / parts[f].max end
                 bands[b].split[name] = (name == "objective") and v or parts[1].tot[b]
                 if v > top then top = v end
             end
@@ -259,7 +271,7 @@ function Presence.build(m)
         end
         for f = 1, #var.parts do
             local part = var.parts[f]
-            local coef = 1 / (part.max * #var.parts * var.top)
+            local coef = part.w / (part.max * var.top)
             local seed = (here > 0) and ((part.sum / seconds) * half / LN2 / here) or 0
             for b = 1, nb do
                 add_levels(lev, part, b, coef, (bands[b].first <= i0) and seed or 0, n, i0, keep)
@@ -356,7 +368,7 @@ function Presence.digest(m)
     end
     return {
         v = 1, q = K.PRESENCE.exponent, h = model.half, g = model.contrast,
-        vars = table.concat(model.axes, ","), n = model.n, first = model.first, cn = model.counted,
+        vars = table.concat(model.axes, ","), n = model.n, first = model.first, cn = model.counted, o = K.PRESENCE.objective_rule,
         ms = (now and now() or 0) - t0,
         kb = math.floor(collectgarbage("count") - kb0 + 0.5),
         p = players,
