@@ -18,6 +18,7 @@ local MIN_PLOT = 60
 local GUTTER = 118
 local LABEL_MIN = 13
 local DIM = 0.28
+local VEIL = { 0.03, 0.025, 0.02, 0.72 }
 local STEP_MAX = 300
 local STEP_MS = 8
 local HOVER_MS = 50
@@ -29,6 +30,7 @@ local TIP = "Each band is one player. Its height is that player's share of the m
     .. "from six things weighed the same: damage, kills, assists, healing, damage taken and the objective.\n"
     .. "In each one the best player of the match counts as one. Memory of 45 seconds.\n"
     .. "Contrast 2: a player who does twice as much as another gets a band four times as tall.\n"
+    .. "Dimmed stretches: the match was not running, before the gates open or between rounds.\n"
     .. "Your team sits at the bottom  ·  the white line parts the teams\n"
     .. "Hover a band or a row for the player  ·  click this bar to swap the scoreboard for the full chart"
 
@@ -66,6 +68,7 @@ local function release(b)
     stop_draw()
     b.pres_pool:release_all()
     b.pres_line_pool:release_all()
+    b.pres_veil_pool:release_all()
     if b.pres_poly_pool then
         b.pres_poly_pool:release_all()
         b.pres_seam_pool:release_all()
@@ -77,6 +80,7 @@ local function release(b)
     b.presProg:SetHidden(true)
     ST.model, ST.lay, ST.hover, ST.cardBand, ST.cardCol = nil, nil, nil, nil, nil
     ST.drawn, ST.total, ST.nrect, ST.steps, ST.done = 0, 0, 0, 0, false
+    ST.veils = 0
 end
 
 local function span(lay, c0, c1, pw)
@@ -199,6 +203,34 @@ local function place_rounds(b, m)
         r:SetColor(1, 1, 1, 0.35)
         r:SetHidden(false)
     end
+end
+
+local function place_veils(b)
+    local model = ST.model
+    local list = model.pauses
+    ST.veils = 0
+    if not list then return end
+    for i = 1, #list do
+        local x0 = math.floor(list[i].a / model.tspan * ST.pw + 0.5)
+        local x1 = math.floor(list[i].b / model.tspan * ST.pw + 0.5)
+        if x1 > x0 then
+            local r = b.pres_veil_pool:acquire()
+            r:ClearAnchors()
+            r:SetAnchor(TOPLEFT, b.presPlot, TOPLEFT, x0, 0)
+            r:SetDimensions(x1 - x0, ST.H)
+            r:SetHidden(false)
+            ST.veils = ST.veils + 1
+        end
+    end
+end
+
+local function paused_at(model, tt)
+    local list = model.pauses
+    if not list then return false end
+    for i = 1, #list do
+        if tt >= list[i].a and tt <= list[i].b then return true end
+    end
+    return false
 end
 
 local function row_light(b, k, on)
@@ -396,6 +428,10 @@ local function card_text(k, fx)
             np = 0
         end
     end
+    if paused_at(model, tt) then
+        last = last + 1
+        lines[last] = "the match was not running here"
+    end
     if model.old then
         last = last + 1
         lines[last] = "damage only: recorded before the other counters were kept"
@@ -537,8 +573,13 @@ function U.build_presence(b)
         if r.SetDrawLevel then r:SetDrawLevel(2) end
         return r
     end, reset, "presence.lines")
+    b.pres_veil_pool = Pool.new(function()
+        local r = P.rect(plot, VEIL)
+        if r.SetDrawLevel then r:SetDrawLevel(3) end
+        return r
+    end, reset, "presence.veils")
     b.presCursor = P.rect(plot, { 1, 1, 1, 0.45 })
-    if b.presCursor.SetDrawLevel then b.presCursor:SetDrawLevel(3) end
+    if b.presCursor.SetDrawLevel then b.presCursor:SetDrawLevel(4) end
     b.presCursor:SetHidden(true)
     b.presLabels = {}
 end
@@ -614,6 +655,7 @@ function SEC.presence(b, m, w, free, off, rows_h)
     end
     place_labels(b)
     place_rounds(b, m)
+    place_veils(b)
     if AREA.emitter == "polygons" and polygon_setup(b, model, pw, plot_h) then
         ST.nrect, ST.total = 0, 0
         Prof.exit("tl:presence")
@@ -717,6 +759,9 @@ local function model_report(m)
         end
         add("chart options: %s  ·  border %s  ·  alpha %.1f  ·  by %s  ·  %s",
             AREA.emitter, AREA.border and "on" or "off", AREA.alpha, tostring(ST.by), ST.open and "full view" or "strip")
+        local paused = 0
+        for i = 1, #(model.pauses or {}) do paused = paused + (model.pauses[i].b - model.pauses[i].a) end
+        add("veils: %d on screen  ·  the match was not running for %s of %s", ST.veils or 0, F.duration(paused), F.duration(model.tspan))
     else
         add("chart: not on screen")
     end

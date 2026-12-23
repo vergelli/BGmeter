@@ -304,6 +304,7 @@ function Presence.build(m)
         nb = nb, bands = bands, share = share,
         axes = axes, old = (#axes == 1 and axes[1] == "damage"),
         first = i0, localTeam = localTeam, contrast = g,
+        pauses = BGMeter.Match.pauses(m, math.max(1, t[n] or 1)),
     }
 end
 
