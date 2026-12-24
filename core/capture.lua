@@ -35,6 +35,18 @@ local function presize(t, n)
     return t
 end
 
+local MAX_ENTRIES = 32
+local entry_rec = presize({}, MAX_ENTRIES)
+local entry_n = 0
+local extra_type = {}
+
+local MAX_COUNTER_EVENTS = 4096
+local COUNTER_STRIDE = 3
+local counter_type = {}
+local counter_slow = {}
+local counter_objectives = true
+local counter_full = false
+
 local function safe(fn, ...)
     if type(fn) ~= "function" then return nil end
     local ok, a, b, c, d = pcall(fn, ...)
@@ -389,20 +401,81 @@ function Capture.on_murderball(_, keepId, objectiveId, ctx, name, controlEvent, 
         tostring(pinType), tostring(keepId), tostring(objectiveId))
 end
 
+local function new_player_rec(tl, team)
+    local S = BGMeter.Match.SERIES
+    local rec = { d = presize({}, MAX_SCORE_SAMPLES) }
+    for k = 1, #S do rec[S[k].raw] = presize({}, MAX_SCORE_SAMPLES) end
+    if team and team ~= 0 then rec.tm = team end
+    tl.np = (tl.np or 0) + 1
+    rec.id = tl.np
+    local lv = {}
+    for k = 1, #BGMeter.Match.COUNTERS do lv[k] = 0 end
+    rec.lv = lv
+    return rec
+end
+
 local function sample_players(tl, i, round)
     local A = BGMeter.zenimax.api
     local C = BGMeter.zenimax.constants
+    entry_n = 0
     local n = safe(A.get_num_entries, round) or 0
     if n <= 0 then return end
     tl.p = tl.p or {}
     for e = 1, n do
         local charName, displayName, team = safe(A.get_entry_info, e, round)
         local nm = clean_name(displayName or charName)
+        local rec = nm and tl.p[nm]
         if nm then
-            local rec = tl.p[nm]
-            if not rec then rec = { d = presize({}, MAX_SCORE_SAMPLES) }; tl.p[nm] = rec end
+            if not rec then rec = new_player_rec(tl, team); tl.p[nm] = rec end
             rec.d[i] = read_score(e, C.SCORE_TRACKER_TYPE_DAMAGE_DONE, round)
+            if not rec.f then rec.f = i end
             if team and team ~= 0 then rec.tm = team end
+        end
+        entry_rec[e] = rec or false
+    end
+    entry_n = n
+end
+
+local function sample_extras(i, round)
+    local S = BGMeter.Match.SERIES
+    for e = 1, entry_n do
+        local rec = entry_rec[e]
+        if rec then
+            for k = 1, #S do
+                rec[S[k].raw][i] = read_score(e, extra_type[k], round)
+            end
+        end
+    end
+end
+
+local function sample_counters(tl, i, round, full)
+    local ev = tl.ev
+    if not ev then return end
+    local Match = BGMeter.Match
+    local nk = #Match.COUNTERS
+    local ids = Match.COUNTER_IDS
+    for e = 1, entry_n do
+        local rec = entry_rec[e]
+        local lv = rec and rec.lv
+        if lv and rec.id < ids then
+            local slow = counter_objectives and (full or (rec.id + i) % COUNTER_STRIDE == 0)
+            for k = 1, nk do
+                if slow or not counter_slow[k] then
+                    local v = read_score(e, counter_type[k], round)
+                    if v ~= lv[k] then
+                        if ev.n < MAX_COUNTER_EVENTS then
+                            local code = Match.counter_code(i, rec.id, k)
+                            local at = ev.n + 1
+                            ev.c[at] = code
+                            ev.v[at] = v
+                            ev.n = at
+                        else
+                            ev.over = ev.over + 1
+                        end
+                        lv[k] = v
+                    end
+                end
+            end
         end
     end
 end
@@ -509,7 +582,7 @@ local function discover_roster()
             local charName, displayName, team = safe(A.get_entry_info, e, round)
             local nm = clean_name(displayName or charName)
             if nm and not tl.p[nm] then
-                tl.p[nm] = { d = presize({}, MAX_SCORE_SAMPLES), tm = (team and team ~= 0) and team or nil }
+                tl.p[nm] = new_player_rec(tl, team)
             end
         end
     end
@@ -646,8 +719,24 @@ local function sample_scores()
         if not ok then
             tl.p_off = true
             BGMeter.Log.debug("player sampling disabled for this match: %s", tostring(err))
+        else
+            if not tl.x_off then
+                local okx, errx = pcall(sample_extras, i, round)
+                if not okx then
+                    tl.x_off = true
+                    BGMeter.Log.debug("extra counters disabled for this match: %s", tostring(errx))
+                end
+            end
+            if not tl.c_off then
+                local okc, errc = pcall(sample_counters, tl, i, round, counter_full)
+                if not okc then
+                    tl.c_off = true
+                    BGMeter.Log.debug("counter events disabled for this match: %s", tostring(errc))
+                end
+            end
         end
     end
+    counter_full = false
 end
 
 local function start_sampler()
@@ -707,6 +796,17 @@ function Capture.begin()
     obj_last = {}
     relic_lookup = {}
     caps_snap = {}
+    for k = 1, #Match.SERIES do
+        extra_type[k] = BGMeter.zenimax.constants[Match.SERIES[k].counter]
+    end
+    for k = 1, #Match.COUNTERS do
+        counter_type[k] = BGMeter.zenimax.constants[Match.COUNTERS[k].counter]
+        counter_slow[k] = Match.COUNTERS[k].objective and true or false
+    end
+    local deathmatch = BGMeter.zenimax.constants.BATTLEGROUND_GAME_TYPE_DEATHMATCH
+    counter_objectives = not (deathmatch ~= nil and active.gameType == deathmatch)
+    counter_full = true
+    active.timeline.ev = { n = 0, over = 0, c = presize({}, MAX_COUNTER_EVENTS), v = presize({}, MAX_COUNTER_EVENTS) }
 
     baseline = {
         ap  = safe(A.get_alliance_points) or 0,
@@ -763,7 +863,7 @@ function Capture.on_reward_track(_, rewardTrackType, _trackId, prevTier, newTier
     end
 end
 
-function Capture.on_kill(_, killedChar, killedDisp, killedTeam, killerChar, killerDisp, killerTeam, killType)
+function Capture.on_kill(_, killedChar, killedDisp, killedTeam, killerChar, killerDisp, killerTeam, killType, abilityId)
     if not active or not active.killfeed then return end
     local A = BGMeter.zenimax.api
     local killer = clean_name(killerDisp or killerChar)
@@ -786,6 +886,7 @@ function Capture.on_kill(_, killedChar, killedDisp, killedTeam, killerChar, kill
         kt = killerTeam, dt = killedTeam,
         ty = killType,
     }
+    if type(abilityId) == "number" and abilityId > 0 then entry.ab = abilityId end
     if kind then
         local px, py = safe(A.get_map_player_position, "player")
         local qx, qy = q(px), q(py)
@@ -801,12 +902,15 @@ function Capture.finalize()
 
     stop_sampler()
     Prof.enter("cap:finalize.sample")
+    counter_full = true
     local ok, err = pcall(sample_scores)
     if not ok then BGMeter.Log.debug("final sample failed: %s", tostring(err)) end
     pcall(sample_positions)
     pcall(sample_me)
     Prof.exit("cap:finalize.sample")
     Val.roundtrip("finalize", active)
+    local ev = active.timeline and active.timeline.ev
+    local counter_events = ev and (ev.n + ev.over) or 0
     Prof.enter("cap:finalize.pack")
     pcall(Match.pack_timeline, active)
     Prof.exit("cap:finalize.pack")
@@ -841,6 +945,10 @@ function Capture.finalize()
     Match.derive(active)
     local balOk, bal = pcall(Match.balance, active)
     if balOk and bal then active.bal = bal.score end
+    Prof.enter("cap:finalize.presence")
+    local presOk, digest = pcall(BGMeter.Presence.digest, active)
+    if presOk and digest then active.pz = digest end
+    Prof.exit("cap:finalize.presence")
 
     local tl = active.timeline
     Val.cap("score", #tl.t, MAX_SCORE_SAMPLES)
@@ -849,6 +957,7 @@ function Capture.finalize()
     Val.cap("objectives", #active.objectives.t, MAX_OBJ_EVENTS)
     Val.cap("relics", #active.relics.t, MAX_RELIC_EVENTS)
     Val.cap("kills", #active.killfeed, MAX_KILLS)
+    Val.cap("counters", counter_events, MAX_COUNTER_EVENTS)
     Val.finite("match", active)
 
     local finished = active

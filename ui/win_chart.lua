@@ -582,6 +582,7 @@ function SEC.clear_chart(b)
     b.kills:SetHidden(true)
     b.bal:SetHidden(true)
     b.bloodiest:SetHidden(true)
+    if SEC.presence_hide then SEC.presence_hide(b) end
     W.chart_state = nil
 end
 
@@ -852,26 +853,37 @@ function SEC.timeline(m)
     local bal_h = (dc.bal and Prefs.get("show_balance")) and L.balance_h or 0
     local rows_h = 30 + #m.battle * L.row_h
     local cont_h = b.container:GetHeight()
-    local function fits(extra) return cont_h - rows_h >= L.chart_h + extra + 8 end
-    if kills_h > 0 and not fits(race_h + mom_h + ribbon_h + occ_h + kills_h + bal_h) then kills_h = 0 end
-    if race_h > 0 and not fits(race_h + mom_h + ribbon_h + occ_h + bal_h) then race_h = 0 end
-    if bal_h > 0 and not fits(mom_h + ribbon_h + occ_h + bal_h) then bal_h = 0 end
-    if lanes and mom_h > 0 and not fits(mom_h + ribbon_h + occ_h) then
+    local pres = SEC.presence_wanted and SEC.presence_wanted(m) or false
+    local reserve = pres and SEC.PRESENCE_BAR or 0
+    local function fits(h1, h2, h3, h4, h5, h6)
+        local extra = 0
+        if h1 and h1 > 0 then extra = extra + h1 + 2 end
+        if h2 and h2 > 0 then extra = extra + h2 + 2 end
+        if h3 and h3 > 0 then extra = extra + h3 + 2 end
+        if h4 and h4 > 0 then extra = extra + h4 + 2 end
+        if h5 and h5 > 0 then extra = extra + h5 + 2 end
+        if h6 and h6 > 0 then extra = extra + h6 + 2 end
+        return cont_h - rows_h - reserve >= L.chart_h + extra + 8
+    end
+    if kills_h > 0 and not fits(race_h, mom_h, ribbon_h, occ_h, kills_h, bal_h) then kills_h = 0 end
+    if race_h > 0 and not fits(race_h, mom_h, ribbon_h, occ_h, bal_h) then race_h = 0 end
+    if bal_h > 0 and not fits(mom_h, ribbon_h, occ_h, bal_h) then bal_h = 0 end
+    if lanes and mom_h > 0 and not fits(mom_h, ribbon_h, occ_h) then
         mom_h, tdm_line = 0, false
     end
-    if occ_h > 0 and not fits(mom_h + ribbon_h + occ_h) then
+    if occ_h > 0 and not fits(mom_h, ribbon_h, occ_h) then
         occ, occ_h = nil, 0
     end
-    if ribbon_h > 0 and not fits(mom_h + ribbon_h + occ_h) then
+    if ribbon_h > 0 and not fits(mom_h, ribbon_h, occ_h) then
         lanes, ribbon_h = nil, 0
     end
-    if mom_h > 0 and tdm_line and not fits(mom_h + ribbon_h + occ_h) then
+    if mom_h > 0 and tdm_line and not fits(mom_h, ribbon_h, occ_h) then
         mom_h, tdm_line = 28, false
     end
-    if mom_h > 0 and not fits(mom_h + ribbon_h + occ_h) then
+    if mom_h > 0 and not fits(mom_h, ribbon_h, occ_h) then
         mom_h, tdm_line = 0, false
     end
-    if not fits(0) then return end
+    if not fits() then return end
     local rib_off = (occ_h > 0) and (occ_h + 2) or 0
     local mom_off = rib_off + ((ribbon_h > 0) and (ribbon_h + 2) or 0)
     local kills_off = mom_off + ((mom_h > 0) and (mom_h + 2) or 0)
@@ -1031,6 +1043,11 @@ function SEC.timeline(m)
     end
 
     W.chart_state = { tl = tl, n = n, w = w, smax = smax, lanes = lanes, kf = m.killfeed, mine = dc.mine }
+    local free = cont_h - rows_h - chart_off - L.chart_h - 8
+    if pres then
+        SEC.presence(b, m, w, free, chart_off + L.chart_h + 2, rows_h)
+    end
+    if U.presence_note then U.presence_note(m, pres, cont_h, rows_h, chart_off, free) end
 end
 
 local function chart_hover_poll()
@@ -1144,7 +1161,7 @@ end
 
 local function ensure_duel_icons(b)
     if b.nemesisIcon then return end
-    b.nemesisIcon = P.icon(b.container, "EsoUI/Art/DeathRecap/deathRecap_killingBlow_icon.dds")
+    b.nemesisIcon = P.icon(b.table, "EsoUI/Art/DeathRecap/deathRecap_killingBlow_icon.dds")
     b.nemesisIcon:SetDimensions(18, 18)
     b.nemesisIcon:SetAnchor(LEFT, b.headers.name, RIGHT, 12, -1)
     S.color(b.nemesisIcon, K.COLOR.accent)
@@ -1152,7 +1169,7 @@ local function ensure_duel_icons(b)
     b.nemesisHit = hit_proxy(b.nemesisIcon)
     W.tip_static(b.nemesisHit, "")
 
-    b.preyIcon = P.icon(b.container, "EsoUI/Art/HUD/HUD_Countdown_Badge_Dueling.dds")
+    b.preyIcon = P.icon(b.table, "EsoUI/Art/HUD/HUD_Countdown_Badge_Dueling.dds")
     b.preyIcon:SetDimensions(18, 18)
     b.preyIcon:SetAnchor(LEFT, b.nemesisIcon, RIGHT, 8, 0)
     S.color(b.preyIcon, K.COLOR.gold)

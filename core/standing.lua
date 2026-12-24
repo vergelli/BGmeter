@@ -5,12 +5,23 @@ local BGMeter = BGMeter
 local Standing = {}
 
 local pending = nil
+local deferred = nil
+local ANNOUNCE_DELAY_MS = 1500
+local PERIODS_KEEP = 120
+local PERIOD_GRAIN_S = 3600
 
 Standing.TIERS = {
-    { max = 10,   word = "Champion!", col = { 0.97, 0.97, 1.00 }, glow = 0.90, hue = true, sheen = true, fx = "glitter", fxcol = { 1, 1, 1 },
-      metal_tex = "bgmeter/assets/trophies/trophy_champion_metal.dds", glass_tex = "bgmeter/assets/trophies/trophy_champion_glass.dds" },
-    { max = 25,   word = "Mythic!",   col = { 1.00, 0.55, 0.15 }, glow = 0.60, glass = { 1.00, 0.22, 0.12 }, sheen = true, fx = "embers", fxcol = { 1.00, 0.45, 0.10 },
-      metal_tex = "bgmeter/assets/trophies/trophy_mythic_metal.dds", glass_tex = "bgmeter/assets/trophies/trophy_mythic_glass.dds" },
+    { max = 1,    word = "Champion!", col = { 1.00, 0.78, 0.38 }, glow = 0.90, sheen = true, art = "bgmeter/assets/trophies/cup_war.dds", recipe = "war", zoom = 1.30, snug = 1.12 },
+    { max = 2,    word = "Champion!", col = { 1.00, 0.93, 0.72 }, glow = 0.85, sheen = true, art = "bgmeter/assets/trophies/cup_celestial.dds", recipe = "celestial" },
+    { max = 3,    word = "Champion!", col = { 0.62, 0.56, 1.00 }, glow = 0.80, sheen = true, art = "bgmeter/assets/trophies/cup_night.dds", recipe = "night" },
+    { max = 4,    word = "Champion!", col = { 1.00, 0.36, 0.10 }, glow = 0.80, sheen = true, art = "bgmeter/assets/trophies/cup_dragon.dds", recipe = "dragon", zoom = 1.40, snug = 1.40 },
+    { max = 5,    word = "Champion!", col = { 0.74, 0.46, 1.00 }, glow = 0.75, sheen = true, art = "bgmeter/assets/trophies/cup_soul.dds", recipe = "soul" },
+    { max = 6,    word = "Champion!", col = { 0.95, 0.16, 0.18 }, glow = 0.75, sheen = true, art = "bgmeter/assets/trophies/cup_blood.dds", recipe = "blood" },
+    { max = 7,    word = "Champion!", col = { 0.25, 0.85, 0.80 }, glow = 0.70, sheen = true, art = "bgmeter/assets/trophies/cup_abyss.dds", recipe = "abyss" },
+    { max = 8,    word = "Champion!", col = { 0.30, 0.95, 0.50 }, glow = 0.70, sheen = true, art = "bgmeter/assets/trophies/cup_wild.dds", recipe = "wild" },
+    { max = 9,    word = "Champion!", col = { 0.45, 0.72, 1.00 }, glow = 0.70, sheen = true, art = "bgmeter/assets/trophies/cup_storm.dds", recipe = "storm" },
+    { max = 10,   word = "Champion!", col = { 0.72, 0.90, 1.00 }, glow = 0.70, sheen = true, art = "bgmeter/assets/trophies/cup_frost.dds", recipe = "frost" },
+    { max = 25,   word = "Mythic!",   col = { 1.00, 0.55, 0.15 }, glow = 0.60, sheen = true, art = "bgmeter/assets/trophies/cup_mythic.dds", recipe = "mythic" },
     { max = 50,   word = "Legendary", col = { 1.00, 0.84, 0.30 }, glow = 0.50, sheen = true, fx = "glitter" },
     { max = 100,  word = "Epic",      col = { 0.72, 0.53, 0.98 }, glow = 0.42, sheen = true },
     { max = 250,  word = "Superior",  col = { 0.40, 0.68, 0.98 }, glow = 0.36, sheen = true },
@@ -86,8 +97,57 @@ function Standing.celebrate(rank)
     pcall(function() CENTER_SCREEN_ANNOUNCE:AddMessageWithParams(mp) end)
 end
 
+local function note_period(cur)
+    local sv = BGMeter.zenimax.savedvars.get()
+    if not sv or cur.rank <= 0 then return end
+    local A = BGMeter.zenimax.api
+    local left = safe(A.get_bg_leaderboard_schedule, BGMeter.zenimax.constants.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
+    local now = safe(A.get_timestamp)
+    if not (left and left > 0 and now) then return end
+    local ends = math.floor((now + left) / PERIOD_GRAIN_S + 0.5) * PERIOD_GRAIN_S
+    local list = sv.standingPeriods
+    if type(list) ~= "table" then
+        list = {}
+        sv.standingPeriods = list
+    end
+    local e = list[#list]
+    if not e or math.abs(e.e - ends) > PERIOD_GRAIN_S then
+        e = { e = ends, r = cur.rank, s = cur.score, t = now }
+        list[#list + 1] = e
+        while #list > PERIODS_KEEP do table.remove(list, 1) end
+    elseif cur.rank < e.r then
+        e.r, e.s, e.t = cur.rank, cur.score, now
+    end
+    e.l = cur.rank
+end
+
+function Standing.periods()
+    local sv = BGMeter.zenimax.savedvars.get()
+    return sv and sv.standingPeriods or nil
+end
+
+local function announce(a)
+    if a.csa then Standing.celebrate(a.csa) end
+    local banner = BGMeter.UI and BGMeter.UI.tierup
+    if banner and a.tier then banner.show(a.tier, a.rank) end
+end
+
+function Standing.on_outside()
+    local a = deferred
+    if not a then return end
+    deferred = nil
+    if type(zo_callLater) == "function" then
+        zo_callLater(function() announce(a) end, ANNOUNCE_DELAY_MS)
+    else
+        announce(a)
+    end
+end
+
+function Standing.waiting() return deferred ~= nil end
+
 function Standing.apply()
     local cur = diff_and_store(Standing.read())
+    note_period(cur)
     local match = pending or BGMeter.History.most_recent()
     if match then
         match.standing = cur
@@ -96,13 +156,19 @@ function Standing.apply()
     end
     pending = nil
 
+    local a = nil
     if cur.rank > 0 and cur.rank <= 100 and (cur.prevRank == 0 or cur.prevRank > 100) then
-        Standing.celebrate(cur.rank)
+        a = { csa = cur.rank }
     end
-    local banner = BGMeter.UI and BGMeter.UI.tierup
-    if banner and cur.rank > 0 then
+    if cur.rank > 0 then
         local newTier, prevTier = Standing.tier_of(cur.rank), Standing.tier_of(cur.prevRank)
-        if newTier and (not prevTier or newTier.max < prevTier.max) then banner.show(newTier, cur.rank) end
+        if newTier and (not prevTier or newTier.max < prevTier.max) then
+            a = a or {}
+            a.tier, a.rank = newTier, cur.rank
+        end
+    end
+    if a then
+        if safe(BGMeter.zenimax.api.is_active_bg) then deferred = a else announce(a) end
     end
 
     BGMeter.Log.debug("standing: rank=%d (Δ%d) score=%d (Δ%d)",

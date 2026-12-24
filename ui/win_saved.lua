@@ -14,6 +14,7 @@ local hexc = F.hexc
 
 local D = Drawer.new({
     key = "saved",
+    art = true,
     index = 2,
     bottom = true,
     title = "Saved matches",
