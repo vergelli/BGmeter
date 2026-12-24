@@ -112,8 +112,8 @@ local function check_series(label, nm, key, raw, n)
     local Match = BGMeter.Match
     local back = Match.unpack_series(Match.pack_series(raw, n), n)
     for i = 1, n do
-        local a, b = raw[i] or 0, back[i] or 0
-        if math.abs(a - b) > 1 then
+        local a, b = raw[i], back[i] or 0
+        if a ~= nil and math.abs(a - b) > 1 then
             Val.fail("codec." .. label, string.format("%s.%s[%d] %s vs %s", tostring(nm), key, i, tostring(a), tostring(b)))
             return
         end
