@@ -265,10 +265,8 @@ end
 local function team_name(team)
     if team == nil then return "" end
     local A = BGMeter.zenimax.api
-    if type(A.get_team_name) == "function" then
-        local ok, name = pcall(A.get_team_name, team)
-        if ok and name and name ~= "" then return name end
-    end
+    local name = A.get_team_name(team)
+    if name and name ~= "" then return name end
     if team == C.BATTLEGROUND_TEAM_FIRE_DRAKES then return "Fire Drakes" end
     if team == C.BATTLEGROUND_TEAM_PIT_DAEMONS then return "Pit Daemons" end
     if team == C.BATTLEGROUND_TEAM_STORM_LORDS then return "Storm Lords" end
@@ -278,10 +276,8 @@ end
 local function team_icon(team)
     if team == nil then return nil end
     local A = BGMeter.zenimax.api
-    if type(A.get_team_icon) == "function" then
-        local ok, icon = pcall(A.get_team_icon, team)
-        if ok and icon and icon ~= "" then return icon end
-    end
+    local icon = A.get_team_icon(team)
+    if icon and icon ~= "" then return icon end
     return nil
 end
 
@@ -456,8 +452,7 @@ local function apply_map_art(m)
     end
     check = function()
         if token ~= W.map_token then return end
-        local ok, loaded = pcall(function() return art:IsTextureLoaded() end)
-        if ok and loaded == false then
+        if art:IsTextureLoaded() == false then
             tries = tries + 1
             if tries < MAP_ART_CHECKS then
                 zo_callLater(check, MAP_ART_CHECK_MS)

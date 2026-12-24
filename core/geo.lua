@@ -308,9 +308,7 @@ function Geo.init()
     E.register("BGMeterGeoState", C.EVENT_BATTLEGROUND_STATE_CHANGED, Geo.on_bg_state)
     E.register("BGMeterGeoAct", C.EVENT_PLAYER_ACTIVATED, Geo.on_activated)
     E.register("BGMeterGeoKill", C.EVENT_BATTLEGROUND_KILL, Geo.on_kill)
-    if CALLBACK_MANAGER and type(CALLBACK_MANAGER.RegisterCallback) == "function" then
-        pcall(function() CALLBACK_MANAGER:RegisterCallback("OnWorldMapChanged", Geo.on_map_changed) end)
-    end
+    CALLBACK_MANAGER:RegisterCallback("OnWorldMapChanged", Geo.on_map_changed)
     Geo.on_activated()
 end
 

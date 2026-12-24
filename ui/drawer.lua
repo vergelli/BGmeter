@@ -147,8 +147,7 @@ function Drawer:apply_art()
     local art = self.drawer.art
     local w, h = self.drawer.root:GetWidth() - 4, self.drawer.root:GetHeight() - 4
     if w <= 0 or h <= 0 then return end
-    local tw, th
-    pcall(function() tw, th = art:GetTextureFileDimensions() end)
+    local tw, th = art:GetTextureFileDimensions()
     if not tw or tw <= 0 or not th or th <= 0 then art:SetTextureCoords(0, 1, 0, 1) return end
     local ca, ta = w / h, tw / th
     if ta > ca then

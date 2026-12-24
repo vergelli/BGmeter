@@ -142,9 +142,8 @@ function V.claim()
     local C = BGMeter.zenimax.constants
     local track = read_track()
     if not track or (track.waiting or 0) <= 0 then return false end
-    if type(A.claim_all_rewards) ~= "function" then return false end
-    local ok = pcall(A.claim_all_rewards, C.REWARD_TRACK_TYPE_AVA_VETERANCY, track.refIdx)
-    return ok == true
+    A.claim_all_rewards(C.REWARD_TRACK_TYPE_AVA_VETERANCY, track.refIdx)
+    return true
 end
 
 function V.progress_value(snap)

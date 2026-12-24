@@ -92,8 +92,7 @@ local function apply_art_cover()
     local w = panel.win:GetWidth() - 4
     local h = panel.win:GetHeight() - 4
     if w <= 0 or h <= 0 then return end
-    local tw, th
-    pcall(function() tw, th = art:GetTextureFileDimensions() end)
+    local tw, th = art:GetTextureFileDimensions()
     if not tw or tw <= 0 or not th or th <= 0 then
         art:SetTextureCoords(0, 1, 0, 1)
         if art_tries < 3 and type(zo_callLater) == "function" then
@@ -745,9 +744,7 @@ function M.show_menu()
     each_drawer("on_menu_shown")
     local A = BGMeter.zenimax.api
     local C = BGMeter.zenimax.constants
-    if type(A.query_bg_leaderboard) == "function" then
-        pcall(A.query_bg_leaderboard, C.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
-    end
+    A.query_bg_leaderboard(C.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
     Sound.play("menu")
 end
 
