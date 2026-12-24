@@ -7,8 +7,16 @@ local Standing = {}
 local pending = nil
 
 Standing.TIERS = {
-    { max = 10,   word = "Champion!", col = { 0.97, 0.97, 1.00 }, glow = 0.90, hue = true, sheen = true, fx = "glitter", fxcol = { 1, 1, 1 },
-      metal_tex = "bgmeter/assets/trophies/trophy_champion_metal.dds", glass_tex = "bgmeter/assets/trophies/trophy_champion_glass.dds" },
+    { max = 1,    word = "Champion!", col = { 1.00, 0.78, 0.38 }, glow = 0.90, sheen = true, art = "bgmeter/assets/trophies/cup_war.dds", recipe = "war" },
+    { max = 2,    word = "Champion!", col = { 1.00, 0.93, 0.72 }, glow = 0.85, sheen = true, art = "bgmeter/assets/trophies/cup_celestial.dds", recipe = "celestial" },
+    { max = 3,    word = "Champion!", col = { 0.62, 0.56, 1.00 }, glow = 0.80, sheen = true, art = "bgmeter/assets/trophies/cup_night.dds", recipe = "night" },
+    { max = 4,    word = "Champion!", col = { 1.00, 0.36, 0.10 }, glow = 0.80, sheen = true, art = "bgmeter/assets/trophies/cup_dragon.dds", recipe = "dragon" },
+    { max = 5,    word = "Champion!", col = { 0.74, 0.46, 1.00 }, glow = 0.75, sheen = true, art = "bgmeter/assets/trophies/cup_soul.dds", recipe = "soul" },
+    { max = 6,    word = "Champion!", col = { 0.95, 0.16, 0.18 }, glow = 0.75, sheen = true, art = "bgmeter/assets/trophies/cup_blood.dds", recipe = "blood" },
+    { max = 7,    word = "Champion!", col = { 0.25, 0.85, 0.80 }, glow = 0.70, sheen = true, art = "bgmeter/assets/trophies/cup_abyss.dds", recipe = "abyss" },
+    { max = 8,    word = "Champion!", col = { 0.30, 0.95, 0.50 }, glow = 0.70, sheen = true, art = "bgmeter/assets/trophies/cup_wild.dds", recipe = "wild" },
+    { max = 9,    word = "Champion!", col = { 0.45, 0.72, 1.00 }, glow = 0.70, sheen = true, art = "bgmeter/assets/trophies/cup_storm.dds", recipe = "storm" },
+    { max = 10,   word = "Champion!", col = { 0.72, 0.90, 1.00 }, glow = 0.70, sheen = true, art = "bgmeter/assets/trophies/cup_frost.dds", recipe = "frost" },
     { max = 25,   word = "Mythic!",   col = { 1.00, 0.55, 0.15 }, glow = 0.60, sheen = true, art = "bgmeter/assets/trophies/cup_mythic.dds", recipe = "mythic" },
     { max = 50,   word = "Legendary", col = { 1.00, 0.84, 0.30 }, glow = 0.50, sheen = true, fx = "glitter" },
     { max = 100,  word = "Epic",      col = { 0.72, 0.53, 0.98 }, glow = 0.42, sheen = true },
