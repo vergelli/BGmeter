@@ -123,6 +123,17 @@ function CupFx.available()
     return ZO_ControlParticleSystem ~= nil and ZO_NumericalPhysicsParticle_Control ~= nil and ZO_UniformRangeGenerator ~= nil
 end
 
+local Particle = ZO_NumericalPhysicsParticle_Control:Subclass()
+
+function Particle:OnUpdate(timeS)
+    local last = self.lastUpdateTimeS
+    if last and timeS > last then
+        ZO_NumericalPhysicsParticle_Control.OnUpdate(self, timeS)
+    end
+end
+
+CupFx.Particle = Particle
+
 function CupFx.sheen(parent, icon, tex, level)
     local s = P.icon(parent, tex)
     s:SetAnchorFill(icon)
@@ -156,7 +167,7 @@ function CupFx.particles(anchor, kind, r, g, b, level, w, h)
     local k = KIND[kind]
     if not k then return nil end
     w, h = w or 0, h or 0
-    local ps = ZO_ControlParticleSystem:New(ZO_NumericalPhysicsParticle_Control)
+    local ps = ZO_ControlParticleSystem:New(Particle)
     ps:SetParentControl(anchor)
     ps:SetParticlesPerSecond(k.pps)
     ps:SetParticleParameter("Texture", k.tex)
