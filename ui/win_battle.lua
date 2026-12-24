@@ -531,7 +531,7 @@ local function apply_dynamic_min_width(m)
         extra = 46 + 2
     end
     if BGMeter.Prefs.get("show_balance") then extra = extra + L.balance_h + 2 end
-    if BGMeter.Prefs.get("show_presence") ~= false then extra = extra + 20 end
+    if BGMeter.Prefs.get("show_presence") ~= false then extra = extra + (SEC.PRESENCE_BAR or 20) end
     local needed_h = L.header_h + ROWS_TOP + #m.battle * L.row_h + L.chart_h + extra + 8 + L.footer_h + 12
     local dyn_h = math.max(L.min_h, math.min(needed_h, L.max_h))
 

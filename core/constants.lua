@@ -80,6 +80,20 @@ K.SORT_ICON = {
     fade_out_ms = 180,
 }
 
+K.SWITCH = {
+    w        = 50,
+    h        = 22,
+    gap      = 6,
+    rim      = 0.17,
+    knob     = 0.9075,
+    disc     = 0.80,
+    light    = { 0.345, 0.784, 0.329 },
+    off      = 0.72,
+    shade    = 0.45,
+    knob_off = 0.80,
+    ms       = 140,
+}
+
 K.TEAM_ART = {
     fire  = "orange",
     pit   = "green",
