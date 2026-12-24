@@ -56,8 +56,10 @@ CupFx.RECIPES = {
         { kind = "dust", fx = "motes", color = { 0.55, 1.00, 0.45 } },
     },
     abyss = {
-        { kind = "glow", tex = "bgmeter/assets/trophies/cup_abyss_deep.dds", ms = 4200, lo = 0.05, hi = 0.50 },
+        strike = { every = 2900, jitter = 1200, ms = 300 },
+        { kind = "glow", tex = "bgmeter/assets/trophies/cup_abyss_deep.dds", ms = 4200, lo = 0.05, hi = 0.50, strike = 0.80 },
         { kind = "glow", tex = "bgmeter/assets/trophies/cup_abyss_dots.dds", ms = 1600, lo = 0.05, hi = 1.00, flow = 2.20 },
+        { kind = "bolt", x = 0.50, y = 0.40, w = 0.60, h = 0.78, dx = 0.36, dy = 0.20, color = { 0.35, 1.00, 0.90 }, alpha = 0.90 },
         { kind = "dust", fx = "motes", color = { 0.30, 1.00, 0.90 } },
     },
     blood = {
@@ -96,14 +98,17 @@ CupFx.RECIPES = {
         { kind = "dust", fx = "motes", color = { 1.00, 0.95, 0.75 } },
     },
     war = {
+        strike = { every = 2600, jitter = 250, ms = 300 },
         { kind = "spin", tex = "bgmeter/assets/fx/rays.dds", x = 0.50, y = 0.42, w = 1.30, h = 1.30, ms = 30000, lo = 0.15, hi = 0.60, pulse = 2600, color = { 1.00, 0.42, 0.10 }, under = 1 },
-        { kind = "glow", tex = "bgmeter/assets/trophies/cup_war_heat.dds", ms = 900, lo = 0.15, hi = 0.85 },
+        { kind = "glow", tex = "bgmeter/assets/trophies/cup_war_heat.dds", ms = 900, lo = 0.15, hi = 0.85, strike = 0.50 },
         { kind = "glow", tex = "bgmeter/assets/trophies/cup_war_trim.dds", ms = 2600, lo = 0.05, hi = 0.60, flow = 1.60 },
+        { kind = "glow", tex = "bgmeter/assets/trophies/cup_war.dds", ms = 1000, lo = 0.00, hi = 0.00, strike = 0.20 },
         { kind = "flame", x = 0.405, y = 0.31, w = 0.223, h = 0.223, color = { 1.00, 0.42, 0.08 }, alpha = 0.75, lead = 11 },
         { kind = "flame", x = 0.615, y = 0.31, w = 0.223, h = 0.223, color = { 1.00, 0.42, 0.08 }, alpha = 0.75, lead = 23 },
         { kind = "flame", x = 0.51, y = 0.31, w = 0.298, h = 0.335, color = { 1.00, 0.48, 0.11 }, alpha = 0.90 },
         { kind = "flame", x = 0.51, y = 0.31, w = 0.161, h = 0.198, color = { 1.00, 0.90, 0.60 }, alpha = 0.90, lead = 5 },
-        { kind = "ring", tex = "bgmeter/assets/fx/ring.dds", x = 0.50, y = 0.42, w = 1.00, h = 1.00, ms = 2600, from = 0.30, to = 1.30, color = { 1.00, 0.58, 0.22 }, alpha = 0.60 },
+        { kind = "bolt", x = 0.51, y = 0.35, w = 0.70, h = 0.85, dx = 0.30, dy = 0.08, color = { 1.00, 0.86, 0.62 }, alpha = 1.00 },
+        { kind = "ring", tex = "bgmeter/assets/fx/ring.dds", x = 0.50, y = 0.42, w = 1.00, h = 1.00, ms = 2600, from = 0.30, to = 1.30, color = { 1.00, 0.58, 0.22 }, alpha = 0.60, lead = 2350 },
         { kind = "dust", fx = "embers", color = { 1.00, 0.55, 0.15 } },
     },
 }
