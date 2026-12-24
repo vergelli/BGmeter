@@ -74,10 +74,8 @@ end
 
 local function clean_name(raw)
     if not raw or raw == "" then return nil end
-    if type(zo_strformat) == "function" then
-        local ok, f = pcall(zo_strformat, "<<1>>", raw)
-        if ok and f and f ~= "" then return f end
-    end
+    local f = zo_strformat("<<1>>", raw)
+    if f ~= "" then return f end
     return (raw:gsub("%^.*$", ""))
 end
 

@@ -47,8 +47,8 @@ function Icons.medal_info(medalId)
         if cached == false then return nil end
         return cached
     end
-    local ok, name, icon, condition, reward = pcall(GetMedalInfo, medalId)
-    if not ok or not name or name == "" then
+    local name, icon, condition, reward = GetMedalInfo(medalId)
+    if not name or name == "" then
         medal_bank[medalId] = false
         return nil
     end

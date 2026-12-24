@@ -9,8 +9,7 @@ local function cmd_dump()
     local Log = BGMeter.Log
     local F   = BGMeter.Format
 
-    local ok, apiVer = pcall(A.get_api_version)
-    if not ok then apiVer = "?" end
+    local apiVer = A.get_api_version()
     Log.say("API %s  ·  BG active=%s  state=%s",
         tostring(apiVer), tostring(A.is_active_bg and A.is_active_bg() or "?"),
         tostring(A.get_bg_state and A.get_bg_state() or "?"))
@@ -41,9 +40,7 @@ local function cmd_dump()
         F.commas(A.get_unit_xp() or 0), F.commas(A.get_unit_xp_max() or 0),
         F.commas(A.get_cp_earned() or 0))
 
-    if A.query_bg_leaderboard then
-        pcall(A.query_bg_leaderboard, BGMeter.zenimax.constants.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
-    end
+    A.query_bg_leaderboard(BGMeter.zenimax.constants.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
     local st = BGMeter.Standing.read()
     Log.say("standing: rank=%s  score=%s  mmr=%s  impactsMMR=%s",
         st.rank > 0 and ("#" .. st.rank) or "unranked",
@@ -288,8 +285,8 @@ local function cmd_report()
     local nObj = safe(A.get_num_objectives) or 0
     add("numObjectives=%d", nObj)
     for i = 1, nObj do
-        local ok, keepId, objectiveId, ctx = pcall(A.get_objective_ids, i)
-        if ok and keepId and safe(A.is_bg_objective, keepId, objectiveId, ctx) then
+        local keepId, objectiveId, ctx = A.get_objective_ids(i)
+        if keepId and safe(A.is_bg_objective, keepId, objectiveId, ctx) then
             local otype = safe(A.get_objective_type, keepId, objectiveId, ctx)
             local name  = safe(A.get_objective_info, keepId, objectiveId, ctx)
             local desig = safe(A.get_objective_designation, keepId, objectiveId, ctx)

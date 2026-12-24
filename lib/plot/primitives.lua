@@ -162,10 +162,7 @@ function P.icon(parent, texturePath, name)
 end
 
 function P.line(parent, color, thickness)
-    local ok, c = pcall(function()
-        return ui().create_from_virtual(uniq("BGMeterLine"), parent, "BGMeterLineTemplate")
-    end)
-    if not ok or not c then return nil end
+    local c = ui().create_from_virtual(uniq("BGMeterLine"), parent, "BGMeterLineTemplate")
     c:SetPixelRoundingEnabled(false)
     c:SetThickness(thickness or 2)
     local col = color or { 1, 1, 1, 1 }
