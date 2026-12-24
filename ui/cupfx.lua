@@ -96,13 +96,14 @@ CupFx.RECIPES = {
         { kind = "dust", fx = "motes", color = { 1.00, 0.95, 0.75 } },
     },
     war = {
-        { kind = "glow", tex = "bgmeter/assets/trophies/cup_war_heat.dds", ms = 900, lo = 0.10, hi = 0.80 },
-        { kind = "glow", tex = "bgmeter/assets/trophies/cup_war_trim.dds", ms = 2600, lo = 0.00, hi = 0.45, flow = 1.60 },
+        { kind = "spin", tex = "bgmeter/assets/fx/rays.dds", x = 0.50, y = 0.42, w = 1.30, h = 1.30, ms = 30000, lo = 0.15, hi = 0.60, pulse = 2600, color = { 1.00, 0.42, 0.10 }, under = 1 },
+        { kind = "glow", tex = "bgmeter/assets/trophies/cup_war_heat.dds", ms = 900, lo = 0.15, hi = 0.85 },
+        { kind = "glow", tex = "bgmeter/assets/trophies/cup_war_trim.dds", ms = 2600, lo = 0.05, hi = 0.60, flow = 1.60 },
         { kind = "flame", x = 0.405, y = 0.31, w = 0.223, h = 0.223, color = { 1.00, 0.42, 0.08 }, alpha = 0.75, lead = 11 },
         { kind = "flame", x = 0.615, y = 0.31, w = 0.223, h = 0.223, color = { 1.00, 0.42, 0.08 }, alpha = 0.75, lead = 23 },
         { kind = "flame", x = 0.51, y = 0.31, w = 0.298, h = 0.335, color = { 1.00, 0.48, 0.11 }, alpha = 0.90 },
         { kind = "flame", x = 0.51, y = 0.31, w = 0.161, h = 0.198, color = { 1.00, 0.90, 0.60 }, alpha = 0.90, lead = 5 },
-        { kind = "ring", tex = "bgmeter/assets/fx/ring.dds", x = 0.50, y = 0.42, w = 1.00, h = 1.00, ms = 2600, from = 0.30, to = 1.25, color = { 1.00, 0.62, 0.25 }, alpha = 0.55 },
+        { kind = "ring", tex = "bgmeter/assets/fx/ring.dds", x = 0.50, y = 0.42, w = 1.00, h = 1.00, ms = 2600, from = 0.30, to = 1.30, color = { 1.00, 0.58, 0.22 }, alpha = 0.60 },
         { kind = "dust", fx = "embers", color = { 1.00, 0.55, 0.15 } },
     },
 }
