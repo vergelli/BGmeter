@@ -10,9 +10,9 @@ local GLINT = "EsoUI/Art/HUD/starburst.dds"
 local DOT = "bgmeter/assets/dot.dds"
 local PI = math.pi
 local TAU = 2 * PI
-local VERTS = { VERTEX_POINTS_TOPLEFT or 1, VERTEX_POINTS_TOPRIGHT or 2, VERTEX_POINTS_BOTTOMLEFT or 4, VERTEX_POINTS_BOTTOMRIGHT or 8 }
-local BLEND_ADD = TEX_BLEND_MODE_ADD or 1
-local BLEND_ALPHA = TEX_BLEND_MODE_ALPHA or 0
+local VERTS = { VERTEX_POINTS_TOPLEFT, VERTEX_POINTS_TOPRIGHT, VERTEX_POINTS_BOTTOMLEFT, VERTEX_POINTS_BOTTOMRIGHT }
+local BLEND_ADD = TEX_BLEND_MODE_ADD
+local BLEND_ALPHA = TEX_BLEND_MODE_ALPHA
 local WHITE = { 1, 1, 1 }
 
 local FLAME = { tex = "bgmeter/assets/fx/flame.dds", cols = 8, rows = 4, fps = 14 }
@@ -126,8 +126,8 @@ end
 function CupFx.sheen(parent, icon, tex, level)
     local s = P.icon(parent, tex)
     s:SetAnchorFill(icon)
-    if s.SetBlendMode then s:SetBlendMode(TEX_BLEND_MODE_ADD) end
-    if s.SetDrawLevel then s:SetDrawLevel(level or 3) end
+    s:SetBlendMode(TEX_BLEND_MODE_ADD)
+    s:SetDrawLevel(level or 3)
     s:SetHidden(true)
     return s
 end
@@ -162,7 +162,7 @@ function CupFx.particles(anchor, kind, r, g, b, level, w, h)
     ps:SetParticleParameter("Texture", k.tex)
     ps:SetParticleParameter("BlendMode", BLEND_ADD)
     ps:SetParticleParameter("DrawLevel", level or 5)
-    ps:SetParticleParameter("DrawLayer", DL_CONTROLS or 1)
+    ps:SetParticleParameter("DrawLayer", DL_CONTROLS)
     ps:SetParticleParameter("AnchorPoint", CENTER)
     ps:SetParticleParameter("AnchorRelativePoint", TOP)
     ps:SetParticleParameter("Size", k.size)
@@ -282,7 +282,7 @@ function CupFx.load(rig, name)
             c:SetColor(1, 1, 1, 1)
             c:SetAlpha(1)
             c:SetTextureCoords(0, 1, 0, 1)
-            if c.SetTextureRotation then c:SetTextureRotation(0, 0.5, 0.5) end
+            c:SetTextureRotation(0, 0.5, 0.5)
             c.frame, c.k = nil, nil
             if kind == "flame" then
                 c:SetTexture(FLAME.tex)
@@ -354,7 +354,7 @@ function CupFx.tick(rig, t)
             end
             paint(c, spec.color, env * spec.alpha)
         elseif kind == "spin" then
-            if c.SetTextureRotation then c:SetTextureRotation(TAU * t / spec.ms, 0.5, 0.5) end
+            c:SetTextureRotation(TAU * t / spec.ms, 0.5, 0.5)
             if spec.pulse then
                 paint(c, spec.color or WHITE, spec.lo + (spec.hi - spec.lo) * (0.5 + 0.5 * math.sin(TAU * t / spec.pulse)))
             end
