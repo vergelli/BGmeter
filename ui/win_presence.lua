@@ -16,7 +16,7 @@ local Presence = BGMeter.Presence
 local BAR_H = 24
 local MIN_PLOT = 60
 local GUTTER = 132
-local FRAME = 2
+local FRAME = 3
 local DIM = 0.28
 local NAME_DIM = 0.45
 local VEIL = { 0.03, 0.025, 0.02, 0.72 }
@@ -596,10 +596,6 @@ function U.build_presence(b)
     bar:SetHeight(BAR_H)
     bar:SetHidden(true)
     b.pres = bar
-    b.presTitle = P.label(bar, S.FONT.small, K.COLOR.text_dim)
-    b.presTitle:SetText("SHARE OF THE FIGHT")
-    b.presTitle:SetHeight(14)
-    b.presTitle:SetAnchor(LEFT, bar, LEFT, 4, 0)
     local Switch = BGMeter.UI.switch
     b.presViewSw = Switch.new(bar, "SCOREBOARD", "CHART", function(on)
         W.presence_open = on
