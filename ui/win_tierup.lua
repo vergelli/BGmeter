@@ -81,7 +81,7 @@ local function build()
     sub:SetAnchor(TOP, title, BOTTOM, 0, 2)
     sub:SetDimensions(460, 20)
     sub:SetHorizontalAlignment(TEXT_ALIGN_CENTER)
-    ui = { root = root, glow = glow, glass = glass, metal = metal, sheen = sheen, title = title, sub = sub }
+    ui = { root = root, glow = glow, glass = glass, metal = metal, sheen = sheen, title = title, sub = sub, rig = BGMeter.UI.cupfx.rig(root, metal, 4) }
     return ui
 end
 
@@ -94,6 +94,7 @@ local function stop()
         ui.root:SetHidden(true)
         BGMeter.UI.cupfx.sheen_tick(ui.sheen, nil)
         ui.ps = BGMeter.UI.cupfx.stop(ui.ps)
+        BGMeter.UI.cupfx.unload(ui.rig)
     end
 end
 
@@ -122,6 +123,7 @@ local function tick()
         local gs = (t % SHEEN_MS) / SHEEN_MS
         BGMeter.UI.cupfx.sheen_tick(ui.sheen, (gs < 0.5) and (gs / 0.5) or nil)
     end
+    BGMeter.UI.cupfx.tick(ui.rig, t)
     local breath = 0.80 + 0.20 * math.sin(2 * math.pi * t / BREATH_MS)
     if tier.hue then
         local u = (t % HUE_MS) / HUE_MS
@@ -160,6 +162,7 @@ function T.show(tier, rank)
         u.ps = BGMeter.UI.cupfx.particles(u.metal, tier.fx, c[1], c[2], c[3], 6)
         if u.ps then u.ps:Start() end
     end
+    BGMeter.UI.cupfx.load(u.rig, (not run.still) and tier.recipe or nil)
     BGMeter.Sound.play("rankup")
     if not run.on then
         run.on = true
