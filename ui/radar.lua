@@ -18,7 +18,7 @@ local LABEL_W = 56
 local LABEL_H = 14
 local TWO_PI = 2 * math.pi
 local DOT = "bgmeter/assets/dot.dds"
-local ORIENT = ORIENTATION_HORIZONTAL or 1
+local ORIENT = ORIENTATION_HORIZONTAL
 local HEAT = {
     { 0.12, 0.04, 0.22 },
     { 0.45, 0.08, 0.42 },
@@ -125,7 +125,7 @@ local function seg(self, x0, y0, x1, y1, color, alpha, width)
     ln:ClearAnchors()
     ln:SetAnchor(TOPLEFT, self.root, TOPLEFT, x0, y0)
     ln:SetAnchor(TOPRIGHT, self.root, TOPLEFT, x1, y1)
-    if ln.SetThickness then ln:SetThickness(width) end
+    ln:SetThickness(width)
     ln:SetColor(color[1], color[2], color[3], alpha)
     ln:SetHidden(false)
     self.lines = self.lines + 1
@@ -137,7 +137,7 @@ local function ray(self, x0, y0, x1, y1, color, v)
     ln:ClearAnchors()
     ln:SetAnchor(TOPLEFT, self.root, TOPLEFT, x0, y0)
     ln:SetAnchor(TOPRIGHT, self.root, TOPLEFT, x1, y1)
-    if ln.SetThickness then ln:SetThickness(1) end
+    ln:SetThickness(1)
     local hr, hg, hb = heat(v)
     if ln.SetGradientColors then
         ln:SetGradientColors(ORIENT, color[1], color[2], color[3], 0.04, hr, hg, hb, 0.12 + 0.50 * v)

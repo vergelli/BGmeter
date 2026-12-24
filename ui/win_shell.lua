@@ -30,7 +30,7 @@ local function in_header()
     if not W.built then return false end
     local _, y = BGMeter.zenimax.api.get_ui_mouse()
     local top = W.win:GetTop()
-    local scale = W.win:GetScale() or 1
+    local scale = W.win:GetScale()
     return y ~= nil and y >= top and y <= top + L.header_h * scale
 end
 
@@ -156,7 +156,7 @@ local function build_settings()
                 sl:SetDimensions(88, 14)
                 sl:SetAnchor(TOPRIGHT, win, TOPRIGHT, -(PADX + 42), y + 6)
                 sl:SetMinMax(t.min or 0, t.max or 1)
-                if sl.SetValueStep then sl:SetValueStep(t.step or 0.01) end
+                sl:SetValueStep(t.step or 0.01)
                 local applying = false
                 local function show(v) pct:SetText(string.format("%d%%", math.floor(v * 100 + 0.5))) end
                 paint = function()
@@ -296,7 +296,7 @@ local function build()
     W.version:SetAnchor(BOTTOMRIGHT, win, BOTTOMRIGHT, -12, -11)
     W.version:SetDimensions(48, 12)
     W.version:SetHorizontalAlignment(TEXT_ALIGN_RIGHT)
-    if W.version.SetAlpha then W.version:SetAlpha(0.55) end
+    W.version:SetAlpha(0.55)
 
     W.win      = win
     W.header   = build_header(win)

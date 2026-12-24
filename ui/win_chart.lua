@@ -58,10 +58,10 @@ local function mark_label(b, i)
     return lbl
 end
 
-local VP_LEFT  = (VERTEX_POINTS_TOPLEFT or 1) + (VERTEX_POINTS_BOTTOMLEFT or 4)
-local VP_RIGHT = (VERTEX_POINTS_TOPRIGHT or 2) + (VERTEX_POINTS_BOTTOMRIGHT or 8)
-local VP_T = (VERTEX_POINTS_TOPLEFT or 1) + (VERTEX_POINTS_TOPRIGHT or 2)
-local VP_B = (VERTEX_POINTS_BOTTOMLEFT or 4) + (VERTEX_POINTS_BOTTOMRIGHT or 8)
+local VP_LEFT  = (VERTEX_POINTS_TOPLEFT) + (VERTEX_POINTS_BOTTOMLEFT)
+local VP_RIGHT = (VERTEX_POINTS_TOPRIGHT) + (VERTEX_POINTS_BOTTOMRIGHT)
+local VP_T = (VERTEX_POINTS_TOPLEFT) + (VERTEX_POINTS_TOPRIGHT)
+local VP_B = (VERTEX_POINTS_BOTTOMLEFT) + (VERTEX_POINTS_BOTTOMRIGHT)
 
 local function grad_rect(pool, parent, x0, x1, y, h, c0, a0, c1, a1)
     if x1 - x0 < 1 then return nil end
@@ -116,7 +116,7 @@ local function polyline(b, line_pool, dot_pool, parent, px, py, n, color, thick,
             ln:SetAnchor(TOPLEFT, parent, TOPLEFT, px(i - 1), py(i - 1))
             ln:SetAnchor(TOPRIGHT, parent, TOPLEFT, px(i), py(i))
             ln:SetColor(color[1], color[2], color[3], alpha)
-            if ln.SetThickness then ln:SetThickness(thick) end
+            ln:SetThickness(thick)
             ln:SetHidden(false)
         end
     else
@@ -429,7 +429,7 @@ local function seg_line(b, parent, x0, y0, x1, y1, color, thick, alpha)
         ln:SetAnchor(TOPLEFT, parent, TOPLEFT, x0, y0)
         ln:SetAnchor(TOPRIGHT, parent, TOPLEFT, x1, y1)
         ln:SetColor(color[1], color[2], color[3], alpha)
-        if ln.SetThickness then ln:SetThickness(thick) end
+        ln:SetThickness(thick)
         ln:SetHidden(false)
     else
         local dot = b.race_pool:acquire()
@@ -698,7 +698,7 @@ function SEC.balance(b, bal, sur, bal_h, bal_off, ex)
     local A = BGMeter.zenimax.api
     local vetIcon = U.TX.vet.n
     local avaIcon = ex and ex.mine and ex.mine.avaAvg and A.get_ava_rank_icon and A.get_ava_rank_icon(math.max(1, math.floor(ex.mine.avaAvg + 0.5))) or nil
-    local free = (b.bal:GetWidth() or 0) - b.balLeftW - 8
+    local free = b.bal:GetWidth() - b.balLeftW - 8
     local roomOne = free >= b.balAva.width + 6
     local roomTwo = free >= 2 * b.balAva.width + 14
     local vetLine = exp_paint(b.balVet, vetIcon, ex and ex.mine, ex and ex.other, ex and ex.third, "vet", "vetAvg", roomTwo)

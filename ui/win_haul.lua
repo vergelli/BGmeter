@@ -121,7 +121,7 @@ local function show_medal_card(mi)
     local ch = 0
     if info.condition and info.condition ~= "" then
         set_text(c.cond, info.condition)
-        ch = math.max(14, c.cond:GetTextHeight() or 14)
+        ch = math.max(14, c.cond:GetTextHeight())
     else
         set_text(c.cond, "")
     end
@@ -441,10 +441,10 @@ local function haul_profile_body(p, top)
         if not p.mvpGlow then
             p.mvpGlow = P.icon(p.container, "bgmeter/assets/glow.dds")
             p.mvpGlow:SetDimensions(52, 52)
-            if p.mvpGlow.SetBlendMode then p.mvpGlow:SetBlendMode(TEX_BLEND_MODE_ADD) end
+            p.mvpGlow:SetBlendMode(TEX_BLEND_MODE_ADD)
             p.mvpGlow:SetColor(ICE[1], ICE[2], ICE[3], 0.7)
         end
-        local tw = p.archetype.GetTextWidth and p.archetype:GetTextWidth() or 0
+        local tw = p.archetype:GetTextWidth()
         local first = Profile.icon(c.name) and (MEDAL + 5) or 0
         p.mvpGlow:ClearAnchors()
         p.mvpGlow:SetAnchor(CENTER, p.archetype, LEFT, math.floor((L.haul_w - 32 - tw) / 2 + first + MEDAL / 2 + 0.5), 0)
