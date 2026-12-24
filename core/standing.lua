@@ -5,6 +5,8 @@ local BGMeter = BGMeter
 local Standing = {}
 
 local pending = nil
+local deferred = nil
+local ANNOUNCE_DELAY_MS = 1500
 
 Standing.TIERS = {
     { max = 1,    word = "Champion!", col = { 1.00, 0.78, 0.38 }, glow = 0.90, sheen = true, art = "bgmeter/assets/trophies/cup_war.dds", recipe = "war" },
@@ -93,6 +95,25 @@ function Standing.celebrate(rank)
     pcall(function() CENTER_SCREEN_ANNOUNCE:AddMessageWithParams(mp) end)
 end
 
+local function announce(a)
+    if a.csa then Standing.celebrate(a.csa) end
+    local banner = BGMeter.UI and BGMeter.UI.tierup
+    if banner and a.tier then banner.show(a.tier, a.rank) end
+end
+
+function Standing.on_outside()
+    local a = deferred
+    if not a then return end
+    deferred = nil
+    if type(zo_callLater) == "function" then
+        zo_callLater(function() announce(a) end, ANNOUNCE_DELAY_MS)
+    else
+        announce(a)
+    end
+end
+
+function Standing.waiting() return deferred ~= nil end
+
 function Standing.apply()
     local cur = diff_and_store(Standing.read())
     local match = pending or BGMeter.History.most_recent()
@@ -103,13 +124,19 @@ function Standing.apply()
     end
     pending = nil
 
+    local a = nil
     if cur.rank > 0 and cur.rank <= 100 and (cur.prevRank == 0 or cur.prevRank > 100) then
-        Standing.celebrate(cur.rank)
+        a = { csa = cur.rank }
     end
-    local banner = BGMeter.UI and BGMeter.UI.tierup
-    if banner and cur.rank > 0 then
+    if cur.rank > 0 then
         local newTier, prevTier = Standing.tier_of(cur.rank), Standing.tier_of(cur.prevRank)
-        if newTier and (not prevTier or newTier.max < prevTier.max) then banner.show(newTier, cur.rank) end
+        if newTier and (not prevTier or newTier.max < prevTier.max) then
+            a = a or {}
+            a.tier, a.rank = newTier, cur.rank
+        end
+    end
+    if a then
+        if safe(BGMeter.zenimax.api.is_active_bg) then deferred = a else announce(a) end
     end
 
     BGMeter.Log.debug("standing: rank=%d (Δ%d) score=%d (Δ%d)",
