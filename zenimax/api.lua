@@ -125,6 +125,7 @@ A.get_zone_name          = function() return GetUnitZone("player") end
 
 A.query_bg_leaderboard      = QueryBattlegroundLeaderboardData
 A.get_bg_leaderboard_local  = GetBattlegroundLeaderboardLocalPlayerInfo
+A.get_bg_leaderboard_schedule = GetBattlegroundLeaderboardsSchedule
 A.get_player_mmr            = GetPlayerMMRByType
 A.does_bg_impact_mmr        = DoesCurrentBattlegroundImpactMMR
 

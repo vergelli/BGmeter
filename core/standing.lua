@@ -7,6 +7,8 @@ local Standing = {}
 local pending = nil
 local deferred = nil
 local ANNOUNCE_DELAY_MS = 1500
+local PERIODS_KEEP = 120
+local PERIOD_GRAIN_S = 3600
 
 Standing.TIERS = {
     { max = 1,    word = "Champion!", col = { 1.00, 0.78, 0.38 }, glow = 0.90, sheen = true, art = "bgmeter/assets/trophies/cup_war.dds", recipe = "war", zoom = 1.30, snug = 1.12 },
@@ -95,6 +97,35 @@ function Standing.celebrate(rank)
     pcall(function() CENTER_SCREEN_ANNOUNCE:AddMessageWithParams(mp) end)
 end
 
+local function note_period(cur)
+    local sv = BGMeter.zenimax.savedvars.get()
+    if not sv or cur.rank <= 0 then return end
+    local A = BGMeter.zenimax.api
+    local left = safe(A.get_bg_leaderboard_schedule, BGMeter.zenimax.constants.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
+    local now = safe(A.get_timestamp)
+    if not (left and left > 0 and now) then return end
+    local ends = math.floor((now + left) / PERIOD_GRAIN_S + 0.5) * PERIOD_GRAIN_S
+    local list = sv.standingPeriods
+    if type(list) ~= "table" then
+        list = {}
+        sv.standingPeriods = list
+    end
+    local e = list[#list]
+    if not e or math.abs(e.e - ends) > PERIOD_GRAIN_S then
+        e = { e = ends, r = cur.rank, s = cur.score, t = now }
+        list[#list + 1] = e
+        while #list > PERIODS_KEEP do table.remove(list, 1) end
+    elseif cur.rank < e.r then
+        e.r, e.s, e.t = cur.rank, cur.score, now
+    end
+    e.l = cur.rank
+end
+
+function Standing.periods()
+    local sv = BGMeter.zenimax.savedvars.get()
+    return sv and sv.standingPeriods or nil
+end
+
 local function announce(a)
     if a.csa then Standing.celebrate(a.csa) end
     local banner = BGMeter.UI and BGMeter.UI.tierup
@@ -116,6 +147,7 @@ function Standing.waiting() return deferred ~= nil end
 
 function Standing.apply()
     local cur = diff_and_store(Standing.read())
+    note_period(cur)
     local match = pending or BGMeter.History.most_recent()
     if match then
         match.standing = cur
