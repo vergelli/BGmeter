@@ -53,6 +53,7 @@ local function paint(ic, r, g, b)
 end
 
 function Panel.trophy_textures(tier)
+    if tier.art then return tier.art, tier.art end
     return tier.metal_tex or TROPHY_METAL, tier.glass_tex or TROPHY_GLASS
 end
 
@@ -64,6 +65,7 @@ function Panel.trophy_paint(metal, glass, tier)
     paint(metal, m[1], m[2], m[3])
     local gc = tier.glass or tier.col
     paint(glass, gc[1], gc[2], gc[3])
+    glass:SetAlpha(tier.art and 0 or 1)
 end
 
 local FX = { name = "BGMeterStandingFx", ms = 40, on = false, t0 = 0, tier = nil, rank = 0 }
@@ -159,6 +161,7 @@ function Panel.podium_stop()
         glint_set(st.glint1, nil); glint_set(st.glint2, nil)
         BGMeter.UI.cupfx.sheen_tick(st.sheen, nil)
         st.ps = BGMeter.UI.cupfx.stop(st.ps)
+        BGMeter.UI.cupfx.unload(st.rig)
     end
 end
 
@@ -187,6 +190,7 @@ local function fx_tick()
         local gs = ((t + SHEEN_LAG) % GLINT_MS) / GLINT_MS
         BGMeter.UI.cupfx.sheen_tick(st.sheen, (gs < SHEEN_ON) and (gs / SHEEN_ON) or nil)
     end
+    BGMeter.UI.cupfx.tick(st.rig, t)
     glint_set(st.glint1, (g < GLINT_ON) and (g / GLINT_ON) or nil, 1)
     local g2 = ((t + GLINT_MS / 2) % GLINT_MS) / GLINT_MS
     glint_set(st.glint2, (FX.rank == 1 and g2 < GLINT_ON) and (g2 / GLINT_ON) or nil, -1)
@@ -213,6 +217,7 @@ local function fx_particles(st, tier)
         st.ps = BGMeter.UI.cupfx.particles(st.icon, tier.fx, c[1], c[2], c[3], 5)
         if st.ps then st.ps:Start() end
     end
+    BGMeter.UI.cupfx.load(st.rig, tier.recipe)
 end
 
 local function fx_start(tier, rank)
@@ -240,6 +245,7 @@ local function ensure_fx_controls(st)
     if st.glass.SetDrawLevel then st.glass:SetDrawLevel(1) end
     if st.icon.SetDrawLevel then st.icon:SetDrawLevel(2) end
     st.sheen = BGMeter.UI.cupfx.sheen(st.c, st.icon, TROPHY_METAL, 3)
+    st.rig = BGMeter.UI.cupfx.rig(st.c, st.icon, 3)
     st.glint1 = P.icon(st.c, GLINT)
     st.glint1:SetDimensions(14, 14)
     st.glint1:SetAnchor(CENTER, st.icon, TOPRIGHT, -8, 7)
@@ -364,7 +370,7 @@ local function refresh_standing()
                 ensure_fx_controls(st)
                 st.glass:SetHidden(false)
                 Panel.trophy_paint(st.icon, st.glass, tier)
-                if st.sheen then st.sheen:SetTexture(tier.metal_tex or TROPHY_METAL) end
+                if st.sheen then st.sheen:SetTexture((Panel.trophy_textures(tier))) end
                 local col = tier.col
                 st.glow:SetColor(col[1], col[2], col[3], tier.glow)
                 st.glow:SetHidden(false)
