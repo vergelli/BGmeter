@@ -13,7 +13,7 @@ local Prefs = BGMeter.Prefs
 local Prof = BGMeter.Prof
 local Presence = BGMeter.Presence
 
-local BAR_H = 26
+local BAR_H = 24
 local MIN_PLOT = 60
 local GUTTER = 132
 local FRAME = 2
@@ -27,14 +27,6 @@ local DRAW_NAME = "BGMeterPresenceDraw"
 local HOVER_NAME = "BGMeterPresenceHover"
 
 local AXIS_LABEL = { damage = "damage", kills = "kills", assists = "assists", healing = "healing", taken = "taken", objective = "objective" }
-local TIP = "Each band is one player. Its height is that player's share of the match at that moment,\n"
-    .. "from six things weighed the same: damage, kills, assists, healing, damage taken and the objective.\n"
-    .. "In each one the best player of the match counts as one. Memory of 45 seconds, 90 in the larger formats.\n"
-    .. "Contrast 2: a player who does twice as much as another gets a band four times as tall.\n"
-    .. "Dimmed stretches: the match was not running, before the gates open or between rounds.\n"
-    .. "Your team sits at the bottom  ·  the white line parts the teams\n"
-    .. "Hover a band, a row or a name for the player  ·  the switches on the right change the colours\n"
-    .. "and, where the chart does not fit under the rows, swap the scoreboard for the chart"
 
 SEC.PRESENCE_BAR = BAR_H + 2
 
@@ -603,42 +595,29 @@ function U.build_presence(b)
     local bar = ui.create_control(nil, b.container, CT_CONTROL)
     bar:SetHeight(BAR_H)
     bar:SetHidden(true)
-    bar:SetMouseEnabled(true)
     b.pres = bar
-    b.presBg = P.rect(bar, { gold[1], gold[2], gold[3], 0.10 })
-    b.presBg:SetAnchorFill(bar)
-    b.presBox = P.hairline_box(bar, { gold[1], gold[2], gold[3], 0.55 })
-    b.presTitle = P.label(bar, S.FONT.small, gold)
+    b.presTitle = P.label(bar, S.FONT.small, K.COLOR.text_dim)
     b.presTitle:SetText("SHARE OF THE FIGHT")
     b.presTitle:SetHeight(14)
-    b.presTitle:SetAnchor(LEFT, bar, LEFT, 6, 0)
-    b.presInfo = P.label(bar, S.FONT.small, K.COLOR.text_dim)
-    b.presInfo:SetAnchor(LEFT, b.presTitle, RIGHT, 10, 0)
-    b.presInfo:SetHeight(14)
+    b.presTitle:SetAnchor(LEFT, bar, LEFT, 4, 0)
     local Switch = BGMeter.UI.switch
     b.presViewSw = Switch.new(bar, "SCOREBOARD", "CHART", function(on)
         W.presence_open = on
         open_for = on and BGMeter.History.get(W.current_index) or nil
         BGMeter.Sound.play("nav")
         W.render(false)
-    end, "Swap the scoreboard for the chart, and back")
-    b.presViewSw.c:SetAnchor(RIGHT, bar, RIGHT, -8, 0)
+    end)
+    b.presViewSw.c:SetAnchor(RIGHT, bar, RIGHT, -4, 0)
     b.presBySw = Switch.new(bar, "TEAM", "CLASS", function(on)
         Prefs.set("presence_by", on and "class" or "team")
         BGMeter.Sound.play("nav")
         W.render(false)
-    end, "Colour the bands by team or by class")
+    end)
     b.presProg = P.rect(bar, { gold[1], gold[2], gold[3], 0.95 })
     b.presProg:SetAnchor(BOTTOMLEFT, bar, BOTTOMLEFT, 0, 0)
     b.presProg:SetDimensions(0, 2)
     b.presProg:SetHidden(true)
 
-    bar:SetHandler("OnMouseEnter", function()
-        if U.card_show then U.card_show(bar, TOP, TIP) end
-    end)
-    bar:SetHandler("OnMouseExit", function()
-        if U.card_hide then U.card_hide() end
-    end)
 
     local frame = ui.create_control(nil, b.container, CT_CONTROL)
     frame:SetHidden(true)
@@ -717,13 +696,7 @@ function SEC.presence(b, m, w, free, off, rows_h)
     if swap then
         b.presBySw.c:SetAnchor(RIGHT, b.presViewSw.c, LEFT, -18, 0)
     else
-        b.presBySw.c:SetAnchor(RIGHT, b.pres, RIGHT, -8, 0)
-    end
-    if w >= 470 and plot_h > 0 and not open then
-        b.presInfo:SetText(model.old and "damage only" or (#model.axes .. " variables"))
-        b.presInfo:SetHidden(false)
-    else
-        b.presInfo:SetHidden(true)
+        b.presBySw.c:SetAnchor(RIGHT, b.pres, RIGHT, -4, 0)
     end
 
     if plot_h <= 0 then
