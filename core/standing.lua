@@ -92,14 +92,33 @@ function Standing.celebrate(rank)
     CENTER_SCREEN_ANNOUNCE:AddMessageWithParams(mp)
 end
 
-local function note_period(cur)
-    local sv = BGMeter.zenimax.savedvars.get()
-    if not sv or cur.rank <= 0 then return end
+local function period_end()
     local A = BGMeter.zenimax.api
     local left = safe(A.get_bg_leaderboard_schedule, BGMeter.zenimax.constants.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
     local now = safe(A.get_timestamp)
-    if not (left and left > 0 and now) then return end
-    local ends = math.floor((now + left) / PERIOD_GRAIN_S + 0.5) * PERIOD_GRAIN_S
+    if not (left and left > 0 and now) then return nil end
+    return math.floor((now + left) / PERIOD_GRAIN_S + 0.5) * PERIOD_GRAIN_S, now
+end
+
+local function settle(match, cur)
+    local st = match.standing
+    if type(st) ~= "table" or not st.base then return false end
+    if cur.rank == 0 and cur.score == 0 then return false end
+    local ends = period_end()
+    if st.e and ends and math.abs(ends - st.e) > PERIOD_GRAIN_S then return false end
+    if cur.score < st.prevScore then st.prevRank, st.prevScore = 0, 0 end
+    st.rank, st.score, st.mmr = cur.rank, cur.score, cur.mmr
+    st.rankDelta  = (st.prevRank > 0 and st.rank > 0) and (st.prevRank - st.rank) or 0
+    st.scoreDelta = (st.prevScore > 0) and (st.score - st.prevScore) or 0
+    st.improved   = st.rankDelta > 0 or (st.rankDelta == 0 and st.scoreDelta > 0)
+    return true
+end
+
+local function note_period(cur)
+    local sv = BGMeter.zenimax.savedvars.get()
+    if not sv or cur.rank <= 0 then return end
+    local ends, now = period_end()
+    if not ends then return end
     local list = sv.standingPeriods
     if type(list) ~= "table" then
         list = {}
@@ -144,8 +163,7 @@ function Standing.apply()
     local cur = diff_and_store(Standing.read())
     note_period(cur)
     local match = pending or BGMeter.History.most_recent()
-    if match then
-        match.standing = cur
+    if match and settle(match, cur) then
         BGMeter.Records.note_rank(match, cur.rank)
         if match.records and match.records.rank then BGMeter.Sound.play("pb") end
     end
@@ -181,6 +199,18 @@ end
 function Standing.request(match)
     local A = BGMeter.zenimax.api
     local C = BGMeter.zenimax.constants
+    if not (type(match.standing) == "table" and match.standing.base) then
+        local sv = BGMeter.zenimax.savedvars.get()
+        local last = (sv and sv.standing) or {}
+        local rank, score = last.rank or 0, last.score or 0
+        match.standing = {
+            base = true, e = period_end(),
+            rank = rank, prevRank = rank, rankDelta = 0,
+            score = score, prevScore = score, scoreDelta = 0,
+            improved = false, mmr = read_mmr(),
+            impacts = safe(A.does_bg_impact_mmr) and true or false,
+        }
+    end
     pending = match
     local ready = safe(A.query_bg_leaderboard, C.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
     if ready == C.LEADERBOARD_DATA_READY then
