@@ -118,6 +118,8 @@ function T.show(tier, rank)
     if not tier then return end
     local u = build()
     BGMeter.UI.panel.trophy_paint(u.metal, u.glass, tier)
+    BGMeter.UI.panel.trophy_fit(u.metal, CUP, tier.zoom, CENTER, u.root, TOP, 0, CUP / 2 + 6)
+    BGMeter.UI.panel.trophy_fit(u.glass, CUP, tier.zoom, CENTER, u.root, TOP, 0, CUP / 2 + 6)
     u.sheen:SetTexture((BGMeter.UI.panel.trophy_textures(tier)))
     local word = tier.word:gsub("!", "")
     u.title:SetText(word:upper())
@@ -148,6 +150,7 @@ function T.hide() stop() end
 function T.active() return run.on end
 function T.word() return run.tier and run.tier.word or nil end
 function T.tier() return run.tier end
+function T.cup() return ui and ui.metal or nil end
 
 local demo_i = 0
 function T.demo()

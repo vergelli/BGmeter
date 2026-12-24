@@ -9,10 +9,10 @@ local deferred = nil
 local ANNOUNCE_DELAY_MS = 1500
 
 Standing.TIERS = {
-    { max = 1,    word = "Champion!", col = { 1.00, 0.78, 0.38 }, glow = 0.90, sheen = true, art = "bgmeter/assets/trophies/cup_war.dds", recipe = "war" },
+    { max = 1,    word = "Champion!", col = { 1.00, 0.78, 0.38 }, glow = 0.90, sheen = true, art = "bgmeter/assets/trophies/cup_war.dds", recipe = "war", zoom = 1.30, snug = 1.12 },
     { max = 2,    word = "Champion!", col = { 1.00, 0.93, 0.72 }, glow = 0.85, sheen = true, art = "bgmeter/assets/trophies/cup_celestial.dds", recipe = "celestial" },
     { max = 3,    word = "Champion!", col = { 0.62, 0.56, 1.00 }, glow = 0.80, sheen = true, art = "bgmeter/assets/trophies/cup_night.dds", recipe = "night" },
-    { max = 4,    word = "Champion!", col = { 1.00, 0.36, 0.10 }, glow = 0.80, sheen = true, art = "bgmeter/assets/trophies/cup_dragon.dds", recipe = "dragon" },
+    { max = 4,    word = "Champion!", col = { 1.00, 0.36, 0.10 }, glow = 0.80, sheen = true, art = "bgmeter/assets/trophies/cup_dragon.dds", recipe = "dragon", zoom = 1.40, snug = 1.40 },
     { max = 5,    word = "Champion!", col = { 0.74, 0.46, 1.00 }, glow = 0.75, sheen = true, art = "bgmeter/assets/trophies/cup_soul.dds", recipe = "soul" },
     { max = 6,    word = "Champion!", col = { 0.95, 0.16, 0.18 }, glow = 0.75, sheen = true, art = "bgmeter/assets/trophies/cup_blood.dds", recipe = "blood" },
     { max = 7,    word = "Champion!", col = { 0.25, 0.85, 0.80 }, glow = 0.70, sheen = true, art = "bgmeter/assets/trophies/cup_abyss.dds", recipe = "abyss" },

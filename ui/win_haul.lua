@@ -625,7 +625,11 @@ function SEC.haul(m, animate)
     elseif st.rank and st.rank > 0 then
         local Pn = BGMeter.UI.panel
         local tier = Pn and Pn.tier_of and Pn.tier_of(st.rank)
-        if tier then Pn.trophy_paint(p.standCup, p.standCupGlass, tier) end
+        if tier then
+            Pn.trophy_paint(p.standCup, p.standCupGlass, tier)
+            Pn.trophy_fit(p.standCup, 26, tier.snug, LEFT, p.standRank, LEFT, 0, 0)
+            Pn.trophy_fit(p.standCupGlass, 26, tier.snug, LEFT, p.standRank, LEFT, 0, 0)
+        end
         p.standCup:SetHidden(not tier)
         p.standCupGlass:SetHidden(not tier)
         set_text(p.standRank, "#" .. F.commas(st.rank))

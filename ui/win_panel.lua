@@ -67,6 +67,13 @@ function Panel.trophy_paint(metal, glass, tier)
     glass:SetAlpha(tier.art and 0 or 1)
 end
 
+function Panel.trophy_fit(icon, size, zoom, point, rel, relPoint, x, y)
+    local grow = size * ((zoom or 1) - 1)
+    icon:ClearAnchors()
+    icon:SetDimensions(size + grow, size + grow)
+    icon:SetAnchor(point, rel, relPoint, x - ((point == LEFT) and grow / 2 or 0), y - grow / 2)
+end
+
 local FX = { name = "BGMeterStandingFx", ms = 40, on = false, t0 = 0, tier = nil, rank = 0, cup = nil }
 local LEFT_W, RIGHT_W = 216, 126
 local CUP_SMALL = 38
@@ -281,7 +288,6 @@ local function showcase_paint(tier)
         show.c:ClearAnchors()
         show.c:SetDimensions(size, size)
         show.c:SetAnchor(CENTER, host.win, TOPLEFT, host.inset_pad + 2 + LEFT_W + gap / 2, host.head_h + SHOW.y)
-        show.icon:SetDimensions(size, size)
         local halo = math.min(64 * k, gap + 2 * SHOW.pad)
         show.glow:SetDimensions(halo, halo)
         show.glint1:SetDimensions(14 * k, 14 * k)
@@ -293,6 +299,7 @@ local function showcase_paint(tier)
     end
     show.glass:SetHidden(false)
     Panel.trophy_paint(show.icon, show.glass, tier)
+    Panel.trophy_fit(show.icon, size, tier.zoom, CENTER, show.c, CENTER, 0, 0)
     show.sheen:SetTexture((Panel.trophy_textures(tier)))
     local col = tier.col
     show.glow:SetColor(col[1], col[2], col[3], tier.glow)
@@ -412,6 +419,7 @@ local function refresh_standing()
                 ensure_fx_controls(st)
                 st.glass:SetHidden(false)
                 Panel.trophy_paint(st.icon, st.glass, tier)
+                Panel.trophy_fit(st.icon, CUP_SMALL, tier.snug, LEFT, st.c, LEFT, 0, 0)
                 if st.sheen then st.sheen:SetTexture((Panel.trophy_textures(tier))) end
                 local col = tier.col
                 st.glow:SetColor(col[1], col[2], col[3], tier.glow)
@@ -425,6 +433,7 @@ local function refresh_standing()
             else
                 Panel.podium_stop()
                 showcase_hide()
+                Panel.trophy_fit(st.icon, CUP_SMALL, 1, LEFT, st.c, LEFT, 0, 0)
                 st.icon:SetTexture(LEADERBOARD_ICON)
                 paint(st.icon, 1, 1, 1)
                 if st.glow then st.glow:SetHidden(true) end
@@ -439,6 +448,7 @@ local function refresh_standing()
         Panel.podium_stop()
         showcase_hide()
         if st.icon then
+            Panel.trophy_fit(st.icon, CUP_SMALL, 1, LEFT, st.c, LEFT, 0, 0)
             st.icon:SetTexture(LEADERBOARD_ICON)
             paint(st.icon, 1, 1, 1)
             if st.glow then st.glow:SetHidden(true) end
