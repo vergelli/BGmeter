@@ -387,6 +387,10 @@ local function cmd_report()
         add("")
     end
 
+    local failures = BGMeter.zenimax.events.failures()
+    add("--- errors (%d kinds, each said once in chat) ---", #failures)
+    for _, l in ipairs(failures) do lines[#lines + 1] = l end
+    add("")
     add("--- log tail (%d lines, [d]=debug [s]=say [e]=error) ---", #BGMeter.Log.lines())
     for _, l in ipairs(BGMeter.Log.lines()) do
         lines[#lines + 1] = l

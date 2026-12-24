@@ -47,6 +47,10 @@ local counter_slow = {}
 local counter_objectives = true
 local counter_full = false
 
+local function step(name, fn, ...)
+    return BGMeter.zenimax.events.protect("capture." .. name, fn, ...)
+end
+
 local function safe(fn, ...)
     if type(fn) ~= "function" then return nil end
     local ok, a, b, c, d = pcall(fn, ...)
@@ -713,25 +717,11 @@ local function sample_scores()
     tl.s2[i] = (teams[2] ~= nil and safe(A.get_team_score, round, teams[2])) or 0
     tl.s3[i] = (teams[3] ~= nil and safe(A.get_team_score, round, teams[3])) or 0
     if not tl.p_off then
-        local ok, err = pcall(sample_players, tl, i, round)
-        if not ok then
+        if not step("players", sample_players, tl, i, round) then
             tl.p_off = true
-            BGMeter.Log.debug("player sampling disabled for this match: %s", tostring(err))
         else
-            if not tl.x_off then
-                local okx, errx = pcall(sample_extras, i, round)
-                if not okx then
-                    tl.x_off = true
-                    BGMeter.Log.debug("extra counters disabled for this match: %s", tostring(errx))
-                end
-            end
-            if not tl.c_off then
-                local okc, errc = pcall(sample_counters, tl, i, round, counter_full)
-                if not okc then
-                    tl.c_off = true
-                    BGMeter.Log.debug("counter events disabled for this match: %s", tostring(errc))
-                end
-            end
+            if not tl.x_off and not step("extras", sample_extras, i, round) then tl.x_off = true end
+            if not tl.c_off and not step("counters", sample_counters, tl, i, round, counter_full) then tl.c_off = true end
         end
     end
     counter_full = false
@@ -739,11 +729,8 @@ end
 
 local function start_sampler()
     BGMeter.zenimax.events.register_update(SAMPLE_NAME, SAMPLE_MS, sample_scores)
-    BGMeter.zenimax.events.register_update(POS_NAME, POS_MS, function()
-        local ok, err = pcall(sample_positions)
-        if not ok then BGMeter.Log.debug("position sampling failed: %s", tostring(err)) end
-    end)
-    BGMeter.zenimax.events.register_update(ME_NAME, ME_MS, function() pcall(sample_me) end)
+    BGMeter.zenimax.events.register_update(POS_NAME, POS_MS, sample_positions)
+    BGMeter.zenimax.events.register_update(ME_NAME, ME_MS, sample_me)
 end
 
 local function stop_sampler()
@@ -816,12 +803,12 @@ function Capture.begin()
 
     active.map = read_map()
     start_sampler()
-    pcall(discover_roster)
-    pcall(discover_pins)
+    step("roster", discover_roster)
+    step("pins", discover_pins)
     sample_scores()
-    pcall(sample_positions)
-    pcall(sample_me)
-    pcall(scan_group_experience)
+    step("positions", sample_positions)
+    step("me", sample_me)
+    step("experience", scan_group_experience)
 
     local C = BGMeter.zenimax.constants
     if safe(A.get_bg_state) == C.BATTLEGROUND_STATE_RUNNING then
@@ -901,16 +888,15 @@ function Capture.finalize()
     stop_sampler()
     Prof.enter("cap:finalize.sample")
     counter_full = true
-    local ok, err = pcall(sample_scores)
-    if not ok then BGMeter.Log.debug("final sample failed: %s", tostring(err)) end
-    pcall(sample_positions)
-    pcall(sample_me)
+    step("scores", sample_scores)
+    step("positions", sample_positions)
+    step("me", sample_me)
     Prof.exit("cap:finalize.sample")
     Val.roundtrip("finalize", active)
     local ev = active.timeline and active.timeline.ev
     local counter_events = ev and (ev.n + ev.over) or 0
     Prof.enter("cap:finalize.pack")
-    pcall(Match.pack_timeline, active)
+    step("pack", Match.pack_timeline, active)
     Prof.exit("cap:finalize.pack")
 
     active.endMs = safe(A.now_ms) or active.startMs
@@ -921,7 +907,7 @@ function Capture.finalize()
     active.result = read_result(active.localTeam)
 
     Prof.enter("cap:finalize.battle")
-    pcall(scan_group_experience)
+    step("experience", scan_group_experience)
     Capture.read_battle(active)
     read_teams(active)
     attach_experience(active)
@@ -941,10 +927,10 @@ function Capture.finalize()
     if lr then active.haul.medals = lr.medals end
 
     Match.derive(active)
-    local balOk, bal = pcall(Match.balance, active)
+    local balOk, bal = step("balance", Match.balance, active)
     if balOk and bal then active.bal = bal.score end
     Prof.enter("cap:finalize.presence")
-    local presOk, digest = pcall(BGMeter.Presence.digest, active)
+    local presOk, digest = step("presence", BGMeter.Presence.digest, active)
     if presOk and digest then active.pz = digest end
     Prof.exit("cap:finalize.presence")
 
@@ -965,8 +951,8 @@ end
 
 function Capture.on_scoreboard()
     if not active then return end
-    pcall(discover_roster)
-    pcall(discover_pins)
+    step("roster", discover_roster)
+    step("pins", discover_pins)
 end
 
 function Capture.rescan(reason)
@@ -979,8 +965,8 @@ function Capture.mark_running()
     local A = BGMeter.zenimax.api
     local now = safe(A.now_ms) or active.startMs
     open_run(now)
-    pcall(discover_roster)
-    pcall(discover_pins)
+    step("roster", discover_roster)
+    step("pins", discover_pins)
     if active.runMs then return end
     active.runMs = now
     BGMeter.Log.debug("gates open at %s", BGMeter.Format.duration(active.runMs - (active.startMs or 0)))
