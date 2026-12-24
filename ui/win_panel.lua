@@ -42,7 +42,6 @@ Panel.TIERS = TIERS
 Panel.TROPHY_METAL, Panel.TROPHY_GLASS = TROPHY_METAL, TROPHY_GLASS
 local LEADERBOARD_ICON = "EsoUI/Art/Journal/journal_tabIcon_leaderboard_up.dds"
 local VERTS = { VERTEX_POINTS_TOPLEFT or 1, VERTEX_POINTS_TOPRIGHT or 2, VERTEX_POINTS_BOTTOMLEFT or 4, VERTEX_POINTS_BOTTOMRIGHT or 8 }
-local VERT_HUE = { 0, 0.25, 0.75, 0.5 }
 local WHITE = { 1, 1, 1 }
 
 local function paint(ic, r, g, b)
@@ -54,7 +53,7 @@ end
 
 function Panel.trophy_textures(tier)
     if tier.art then return tier.art, tier.art end
-    return tier.metal_tex or TROPHY_METAL, tier.glass_tex or TROPHY_GLASS
+    return TROPHY_METAL, TROPHY_GLASS
 end
 
 function Panel.trophy_paint(metal, glass, tier)
@@ -70,7 +69,6 @@ end
 
 local FX = { name = "BGMeterStandingFx", ms = 40, on = false, t0 = 0, tier = nil, rank = 0 }
 local BREATH_MS = 2600
-local HUE_MS = 1200
 local GLINT_MS = 3400
 local GLINT_ON = 0.16
 local SWEEP_FROM, SWEEP_TO = 0.16, 0.60
@@ -80,18 +78,6 @@ local SWEEP_FRAMES = 24
 local function fx_now()
     if GetGameTimeMilliseconds then return GetGameTimeMilliseconds() end
     return os.clock() * 1000
-end
-
-local function hue_rgb(h)
-    local x = (h % 1) * 6
-    local i = math.floor(x)
-    local f = x - i
-    if i == 0 then return 1, f, 0 end
-    if i == 1 then return 1 - f, 1, 0 end
-    if i == 2 then return 0, 1, f end
-    if i == 3 then return 0, 1 - f, 1 end
-    if i == 4 then return f, 0, 1 end
-    return 1, 0, 1 - f
 end
 
 local function trophy_tier(rank)
@@ -121,8 +107,8 @@ local function shimmer(word, col, spot, u)
     return table.concat(parts) .. "|r"
 end
 
-local function word_text(st, tier, u, spot)
-    if u then return st.rankText .. " · " .. shimmer(tier.word, tier.col, spot or { 1, 1, 1 }, u) end
+local function word_text(st, tier, u)
+    if u then return st.rankText .. " · " .. shimmer(tier.word, tier.col, WHITE, u) end
     return st.rankText .. " · |c" .. F.hexc(tier.col) .. tier.word .. "|r"
 end
 
@@ -130,12 +116,7 @@ local function sweep_frames(st, tier)
     local frames = {}
     for f = 1, SWEEP_FRAMES do
         local u = (f - 1) / (SWEEP_FRAMES - 1) * 1.3 - 0.15
-        local spot = nil
-        if tier.hue then
-            local r, g, b = hue_rgb((f - 1) / SWEEP_FRAMES)
-            spot = { 0.55 + 0.45 * r, 0.55 + 0.45 * g, 0.55 + 0.45 * b }
-        end
-        frames[f] = word_text(st, tier, u, spot)
+        frames[f] = word_text(st, tier, u)
     end
     frames.rest = word_text(st, tier, nil)
     return frames
@@ -172,19 +153,7 @@ local function fx_tick()
     local t = fx_now() - FX.t0
     local breath = 0.82 + 0.18 * math.sin(2 * math.pi * t / BREATH_MS)
     local col = tier.col
-    if tier.hue then
-        local u = (t % HUE_MS) / HUE_MS
-        local r, g, b = hue_rgb(u)
-        st.glow:SetColor(0.45 + 0.55 * r, 0.45 + 0.55 * g, 0.45 + 0.55 * b, tier.glow * breath)
-        if st.glass and st.glass.SetVertexColors then
-            for i = 1, 4 do
-                local r2, g2, b2 = hue_rgb(u + VERT_HUE[i])
-                st.glass:SetVertexColors(VERTS[i], 0.45 + 0.55 * r2, 0.45 + 0.55 * g2, 0.45 + 0.55 * b2, 1)
-            end
-        end
-    else
-        st.glow:SetColor(col[1], col[2], col[3], tier.glow * breath)
-    end
+    st.glow:SetColor(col[1], col[2], col[3], tier.glow * breath)
     local g = (t % GLINT_MS) / GLINT_MS
     if tier.sheen then
         local gs = ((t + SHEEN_LAG) % GLINT_MS) / GLINT_MS
@@ -213,8 +182,8 @@ end
 local function fx_particles(st, tier)
     st.ps = BGMeter.UI.cupfx.stop(st.ps)
     if tier.fx then
-        local c = tier.fxcol or tier.col
-        st.ps = BGMeter.UI.cupfx.particles(st.icon, tier.fx, c[1], c[2], c[3], 5)
+        local c = tier.col
+        st.ps = BGMeter.UI.cupfx.particles(st.icon, tier.fx, c[1], c[2], c[3], 7)
         if st.ps then st.ps:Start() end
     end
     BGMeter.UI.cupfx.load(st.rig, tier.recipe)
@@ -243,9 +212,9 @@ local function ensure_fx_controls(st)
     st.glass = P.icon(st.c, TROPHY_GLASS)
     st.glass:SetAnchorFill(st.icon)
     if st.glass.SetDrawLevel then st.glass:SetDrawLevel(1) end
-    if st.icon.SetDrawLevel then st.icon:SetDrawLevel(2) end
-    st.sheen = BGMeter.UI.cupfx.sheen(st.c, st.icon, TROPHY_METAL, 3)
-    st.rig = BGMeter.UI.cupfx.rig(st.c, st.icon, 3)
+    if st.icon.SetDrawLevel then st.icon:SetDrawLevel(5) end
+    st.sheen = BGMeter.UI.cupfx.sheen(st.c, st.icon, TROPHY_METAL, 6)
+    st.rig = BGMeter.UI.cupfx.rig(st.c, st.icon, 6, 2)
     st.glint1 = P.icon(st.c, GLINT)
     st.glint1:SetDimensions(14, 14)
     st.glint1:SetAnchor(CENTER, st.icon, TOPRIGHT, -8, 7)
@@ -254,7 +223,7 @@ local function ensure_fx_controls(st)
     st.glint2:SetAnchor(CENTER, st.icon, BOTTOMLEFT, 9, -9)
     for _, ic in ipairs({ st.glint1, st.glint2 }) do
         if ic.SetBlendMode then ic:SetBlendMode(TEX_BLEND_MODE_ADD) end
-        if ic.SetDrawLevel then ic:SetDrawLevel(3) end
+        if ic.SetDrawLevel then ic:SetDrawLevel(6) end
         ic:SetHidden(true)
     end
 end
