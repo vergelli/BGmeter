@@ -84,6 +84,7 @@ local CACHE_CAP = 4 * 1024 * 1024
 
 local D = Drawer.new({
     key = "about",
+    art = true,
     index = 1,
     bottom = true,
     title = "About",
