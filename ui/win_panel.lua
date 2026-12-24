@@ -67,7 +67,10 @@ function Panel.trophy_paint(metal, glass, tier)
     glass:SetAlpha(tier.art and 0 or 1)
 end
 
-local FX = { name = "BGMeterStandingFx", ms = 40, on = false, t0 = 0, tier = nil, rank = 0 }
+local FX = { name = "BGMeterStandingFx", ms = 40, on = false, t0 = 0, tier = nil, rank = 0, cup = nil }
+local LEFT_W, RIGHT_W = 216, 126
+local CUP_SMALL = 38
+local SHOW = { max = 84, min = 60, pad = 10, y = 64 }
 local BREATH_MS = 2600
 local GLINT_MS = 3400
 local GLINT_ON = 0.16
@@ -132,37 +135,41 @@ local function glint_set(ic, u, side)
     ic:SetHidden(false)
 end
 
+local function fx_clear(cup)
+    if not cup then return end
+    glint_set(cup.glint1, nil); glint_set(cup.glint2, nil)
+    BGMeter.UI.cupfx.sheen_tick(cup.sheen, nil)
+    cup.ps = BGMeter.UI.cupfx.stop(cup.ps)
+    BGMeter.UI.cupfx.unload(cup.rig)
+end
+
 function Panel.podium_stop()
     if not FX.on then return end
     FX.on = false
     FX.tier = nil
     BGMeter.zenimax.events.unregister_update(FX.name)
-    local st = stats and stats.stand
-    if st then
-        glint_set(st.glint1, nil); glint_set(st.glint2, nil)
-        BGMeter.UI.cupfx.sheen_tick(st.sheen, nil)
-        st.ps = BGMeter.UI.cupfx.stop(st.ps)
-        BGMeter.UI.cupfx.unload(st.rig)
-    end
+    fx_clear(FX.cup)
+    FX.cup = nil
 end
 
 local function fx_tick()
     local st = stats and stats.stand
+    local cup = FX.cup
     local tier = FX.tier
-    if not (st and st.glow and tier) or host.win:IsHidden() then Panel.podium_stop() return end
+    if not (st and cup and cup.glow and tier) or host.win:IsHidden() then Panel.podium_stop() return end
     local t = fx_now() - FX.t0
     local breath = 0.82 + 0.18 * math.sin(2 * math.pi * t / BREATH_MS)
     local col = tier.col
-    st.glow:SetColor(col[1], col[2], col[3], tier.glow * breath)
+    cup.glow:SetColor(col[1], col[2], col[3], tier.glow * breath)
     local g = (t % GLINT_MS) / GLINT_MS
     if tier.sheen then
         local gs = ((t + SHEEN_LAG) % GLINT_MS) / GLINT_MS
-        BGMeter.UI.cupfx.sheen_tick(st.sheen, (gs < SHEEN_ON) and (gs / SHEEN_ON) or nil)
+        BGMeter.UI.cupfx.sheen_tick(cup.sheen, (gs < SHEEN_ON) and (gs / SHEEN_ON) or nil)
     end
-    BGMeter.UI.cupfx.tick(st.rig, t)
-    glint_set(st.glint1, (g < GLINT_ON) and (g / GLINT_ON) or nil, 1)
+    BGMeter.UI.cupfx.tick(cup.rig, t)
+    glint_set(cup.glint1, (g < GLINT_ON) and (g / GLINT_ON) or nil, 1)
     local g2 = ((t + GLINT_MS / 2) % GLINT_MS) / GLINT_MS
-    glint_set(st.glint2, (FX.rank == 1 and g2 < GLINT_ON) and (g2 / GLINT_ON) or nil, -1)
+    glint_set(cup.glint2, (FX.rank == 1 and g2 < GLINT_ON) and (g2 / GLINT_ON) or nil, -1)
     local frames = st.sweepFrames
     if frames then
         if g >= SWEEP_FROM and g < SWEEP_TO then
@@ -179,19 +186,24 @@ local function fx_tick()
     end
 end
 
-local function fx_particles(st, tier)
-    st.ps = BGMeter.UI.cupfx.stop(st.ps)
+local function fx_particles(cup, tier)
+    cup.ps = BGMeter.UI.cupfx.stop(cup.ps)
     if tier.fx then
         local c = tier.col
-        st.ps = BGMeter.UI.cupfx.particles(st.icon, tier.fx, c[1], c[2], c[3], 7)
-        if st.ps then st.ps:Start() end
+        cup.ps = BGMeter.UI.cupfx.particles(cup.icon, tier.fx, c[1], c[2], c[3], 7)
+        if cup.ps then cup.ps:Start() end
     end
-    BGMeter.UI.cupfx.load(st.rig, tier.recipe)
+    BGMeter.UI.cupfx.load(cup.rig, tier.recipe)
 end
 
-local function fx_start(tier, rank)
-    local st = stats and stats.stand
-    if st and (FX.tier ~= tier or not FX.on) then fx_particles(st, tier) end
+local function fx_start(tier, rank, cup)
+    if FX.cup ~= cup then
+        fx_clear(FX.cup)
+        FX.cup = cup
+        fx_particles(cup, tier)
+    elseif FX.tier ~= tier or not FX.on then
+        fx_particles(cup, tier)
+    end
     FX.tier, FX.rank = tier, rank
     if FX.on then return end
     FX.on = true
@@ -226,6 +238,67 @@ local function ensure_fx_controls(st)
         if ic.SetDrawLevel then ic:SetDrawLevel(6) end
         ic:SetHidden(true)
     end
+end
+
+local function showcase_size()
+    local gap = host.win:GetWidth() - 2 * (host.inset_pad + 2) - LEFT_W - RIGHT_W
+    local size = math.floor(math.min(SHOW.max, gap - 2 * SHOW.pad))
+    if size < SHOW.min then return 0, gap end
+    return size, gap
+end
+
+local function showcase_hide()
+    local show = stats.show
+    if not show then return end
+    if FX.cup == show then
+        fx_clear(show)
+        FX.cup = nil
+    end
+    show.c:SetHidden(true)
+end
+
+local function showcase_paint(tier)
+    local size, gap = showcase_size()
+    if size == 0 then
+        showcase_hide()
+        return nil
+    end
+    local show = stats.show
+    if not show then
+        show = { c = BGMeter.zenimax.ui.create_control(nil, host.win, CT_CONTROL), size = 0 }
+        show.icon = P.icon(show.c)
+        show.icon:SetAnchor(CENTER, show.c, CENTER, 0, 0)
+        ensure_fx_controls(show)
+        stats.show = show
+    end
+    if show.size ~= size or show.gap ~= gap then
+        if FX.cup == show then
+            fx_clear(show)
+            FX.cup = nil
+        end
+        show.size, show.gap = size, gap
+        local k = size / CUP_SMALL
+        show.c:ClearAnchors()
+        show.c:SetDimensions(size, size)
+        show.c:SetAnchor(CENTER, host.win, TOPLEFT, host.inset_pad + 2 + LEFT_W + gap / 2, host.head_h + SHOW.y)
+        show.icon:SetDimensions(size, size)
+        local halo = math.min(64 * k, gap + 2 * SHOW.pad)
+        show.glow:SetDimensions(halo, halo)
+        show.glint1:SetDimensions(14 * k, 14 * k)
+        show.glint1:ClearAnchors()
+        show.glint1:SetAnchor(CENTER, show.icon, TOPRIGHT, -8 * k, 7 * k)
+        show.glint2:SetDimensions(10 * k, 10 * k)
+        show.glint2:ClearAnchors()
+        show.glint2:SetAnchor(CENTER, show.icon, BOTTOMLEFT, 9 * k, -9 * k)
+    end
+    show.glass:SetHidden(false)
+    Panel.trophy_paint(show.icon, show.glass, tier)
+    show.sheen:SetTexture((Panel.trophy_textures(tier)))
+    local col = tier.col
+    show.glow:SetColor(col[1], col[2], col[3], tier.glow)
+    show.glow:SetHidden(false)
+    show.c:SetHidden(false)
+    return show
 end
 
 local vet_dirty = true
@@ -325,11 +398,11 @@ local function refresh_standing()
     if demo then standing = { rank = demo, score = 123456 } end
     st.c:SetHidden(false)
     if st.link then st.link:SetHidden(false) end
-    if same(st, standing and standing.rank or 0, standing and standing.score or 0, demo or 0, Prefs.get("animate") and 1 or 0) then
-        if st.tier and not FX.on and Prefs.get("animate") then fx_start(st.tier, st.rankNum) end
+    if same(st, standing and standing.rank or 0, standing and standing.score or 0, demo or 0, Prefs.get("animate") and 1 or 0, (showcase_size())) then
+        if st.tier and not FX.on and Prefs.get("animate") then fx_start(st.tier, st.rankNum, st.stage or st) end
         return
     end
-    st.tier, st.rankNum = nil, 0
+    st.tier, st.rankNum, st.stage = nil, 0, nil
     if standing and (standing.rank or 0) > 0 then
         local tier = trophy_tier(standing.rank)
         st.tier, st.rankNum = tier, standing.rank
@@ -346,10 +419,12 @@ local function refresh_standing()
                 st.rankText = "#" .. F.commas(standing.rank)
                 st.sweepFrames = sweep_frames(st, tier)
                 st.frame = 0
-                if Prefs.get("animate") then fx_start(tier, standing.rank) else Panel.podium_stop() end
+                st.stage = showcase_paint(tier) or st
+                if Prefs.get("animate") then fx_start(tier, standing.rank, st.stage) else Panel.podium_stop() end
                 tierTag = string.format(" · |c%s%s|r", F.hexc(col), tier.word)
             else
                 Panel.podium_stop()
+                showcase_hide()
                 st.icon:SetTexture(LEADERBOARD_ICON)
                 paint(st.icon, 1, 1, 1)
                 if st.glow then st.glow:SetHidden(true) end
@@ -362,6 +437,7 @@ local function refresh_standing()
         st.tip = string.format("Competitive standing\nrating %s", F.commas(standing.score or 0))
     else
         Panel.podium_stop()
+        showcase_hide()
         if st.icon then
             st.icon:SetTexture(LEADERBOARD_ICON)
             paint(st.icon, 1, 1, 1)
@@ -401,7 +477,7 @@ split_currency_row = function(on)
         end
     else
         tv.c:SetAnchor(TOPRIGHT, host.win, TOPRIGHT, right, y)
-        tv.c:SetWidth(126)
+        tv.c:SetWidth(RIGHT_W)
         if tv.icon then tv.icon:SetDimensions(26, 26) end
         tv.label:ClearAnchors()
         tv.label:SetAnchor(LEFT, tv.c, LEFT, 32, 0)
@@ -557,10 +633,10 @@ local function make_stat(pw, rowi, right, withIcon, withBar, link)
     local y = host.head_h + (rowi - 1) * (right and 30 or 40)
     if right then
         c:SetAnchor(TOPRIGHT, pw, TOPRIGHT, -(host.inset_pad + 2), y)
-        c:SetWidth(126)
+        c:SetWidth(RIGHT_W)
     else
         c:SetAnchor(TOPLEFT, pw, TOPLEFT, host.inset_pad + 2, y)
-        c:SetWidth(216)
+        c:SetWidth(LEFT_W)
     end
     local st = { c = c }
     if withIcon then
@@ -597,7 +673,7 @@ local function make_stat(pw, rowi, right, withIcon, withBar, link)
         st.bar.container:SetAnchor(BOTTOMLEFT, c, BOTTOMLEFT, textX, -3)
         st.bar.container:SetAnchor(BOTTOMRIGHT, c, BOTTOMRIGHT, linkInset, -3)
         st.bar.container:SetHeight(9)
-        st.barW = 216 - textX + linkInset
+        st.barW = LEFT_W - textX + linkInset
     else
         st.label:SetAnchor(LEFT, c, LEFT, textX, 0)
         st.label:SetAnchor(RIGHT, c, RIGHT, linkInset, 0)

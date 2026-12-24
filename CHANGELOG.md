@@ -7,6 +7,7 @@
 - During a match the addon now records healing, damage taken, assists and points per player over time, not only damage. Matches recorded before this draw the new chart from damage alone and say so.
 - It also records kills, deaths, the kill streak and the scoreboard's objective counters per player over time: captures, defence points, time carrying, carrier kills and the rest. The kill feed keeps the ability of each killing blow.
 - Competitive Standing: each of the first ten ranks has a cup of its own, with its own theme and its own animation, in the panel, in Your Haul and in the tier-up banner. From tenth to first: Glacier, Storm, Wild, Abyss, Blood, Souls, Dragon, Night Sky, Celestial and War. Lightning strikes the Storm cup, the Blood cup beats like a heart, a black hole turns inside the Celestial halo, and the first cup burns and sends out a shockwave. Climbing a rank inside the top ten raises the banner with the new cup. They replace the single platinum Champion cup.
+- Registry: when the window is wide enough, the cup of your competitive standing is shown a second time, large, in the middle of the header between the two columns, up to 84 px. The large cup carries the animation and the small one in its row stands still. At the default width the gap is too small and nothing changes.
 
 ### Changed
 - Scoreboard: a damage taken value no longer opens a card of its own, which kept the row from lighting its band in the share of the fight. Hovering anywhere on a row now lights that player's band, the objective value included, and that one keeps its card.
