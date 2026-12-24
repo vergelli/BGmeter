@@ -676,13 +676,6 @@ function W._persist_hidden(hidden)
     if sv then sv.window = sv.window or {}; sv.window.hidden = hidden end
 end
 
-local function safe_m(obj, method, ...)
-    if not obj or type(obj[method]) ~= "function" then return nil end
-    local ok, a = pcall(obj[method], obj, ...)
-    if not ok then BGMeter.Validate.caught("win_shell", a) return nil end
-    return a
-end
-
 function W.init()
     local zc = BGMeter.zenimax.constants
     if zc.EVENT_PLAYER_COMBAT_STATE then
@@ -691,23 +684,19 @@ function W.init()
     if SCENE_MANAGER then
         local function handler(_, newState) W.on_scene_state(newState) end
         for _, name in ipairs({ "hud", "hudui" }) do
-            local sc = safe_m(SCENE_MANAGER, "GetScene", name)
-            if sc and type(sc.RegisterCallback) == "function" then
-                pcall(function() sc:RegisterCallback("StateChange", handler) end)
-            end
+            local sc = SCENE_MANAGER:GetScene(name)
+            if sc then sc:RegisterCallback("StateChange", handler) end
         end
-        local gm = safe_m(SCENE_MANAGER, "GetScene", "gameMenuInGame")
-        if gm and type(gm.RegisterCallback) == "function" then
-            pcall(function()
-                gm:RegisterCallback("StateChange", function(_, newState)
-                    if newState == SCENE_SHOWING or newState == SCENE_SHOWN then
-                        if BGMeter.UI.menu and BGMeter.UI.menu.on_game_menu then
-                            BGMeter.UI.menu.on_game_menu()
-                        end
-                        if settings_open then W.toggle_settings() end
-                        if W.built and not W.win:IsHidden() then W.hide() end
+        local gm = SCENE_MANAGER:GetScene("gameMenuInGame")
+        if gm then
+            gm:RegisterCallback("StateChange", function(_, newState)
+                if newState == SCENE_SHOWING or newState == SCENE_SHOWN then
+                    if BGMeter.UI.menu and BGMeter.UI.menu.on_game_menu then
+                        BGMeter.UI.menu.on_game_menu()
                     end
-                end)
+                    if settings_open then W.toggle_settings() end
+                    if W.built and not W.win:IsHidden() then W.hide() end
+                end
             end)
         end
     end

@@ -23,13 +23,6 @@ local stats = nil
 local host = nil
 local split_currency_row
 
-local function safe(fn, ...)
-    if type(fn) ~= "function" then return nil end
-    local ok, a, b = pcall(fn, ...)
-    if not ok then BGMeter.Validate.caught("win_panel", a) return nil end
-    return a, b
-end
-
 local function clean(s)
     if not s or s == "" then return nil end
     return (tostring(s):gsub("%^.*$", ""))
@@ -324,16 +317,16 @@ function Panel.stats() return stats end
 local function refresh_ava()
     local A = BGMeter.zenimax.api
     local st = stats.ava
-    local rank = safe(A.get_ava_rank)
+    local rank = A.get_ava_rank()
     if not (rank and rank > 0) then st.c:SetHidden(true) return end
     st.c:SetHidden(false)
-    local gender = safe(A.get_gender) or 1
-    local pts = safe(A.get_ava_rank_points) or 0
-    local base = safe(A.get_ava_points_needed, rank) or 0
-    local nextNeed = safe(A.get_ava_points_needed, rank + 1)
+    local gender = A.get_gender() or 1
+    local pts = A.get_ava_rank_points() or 0
+    local base = A.get_ava_points_needed(rank) or 0
+    local nextNeed = A.get_ava_points_needed(rank + 1)
     if same(st, rank, gender, pts, base, nextNeed) then return end
-    local rname = clean(safe(A.get_ava_rank_name, gender, rank)) or "?"
-    if st.icon then st.icon:SetTexture(safe(A.get_ava_rank_icon, rank) or "") end
+    local rname = clean(A.get_ava_rank_name(gender, rank)) or "?"
+    if st.icon then st.icon:SetTexture(A.get_ava_rank_icon(rank) or "") end
     set_text(st.label, string.format("%s  %d", rname, rank))
     if nextNeed and nextNeed > pts then
         st.tip = string.format("Alliance War rank %d\n%s AP to the next rank", rank, F.commas(nextNeed - pts))
@@ -361,7 +354,7 @@ local function refresh_vet()
     if not (snap and snap.rank) then st.c:SetHidden(true) return end
     st.c:SetHidden(false)
     if st.icon then
-        st.icon:SetTexture(safe(A.get_veterancy_rank_icon, snap.iconRank or snap.rank, snap.seasonId)
+        st.icon:SetTexture(A.get_veterancy_rank_icon(snap.iconRank or snap.rank, snap.seasonId)
             or snap.rankIcon or "")
     end
     local laps = snap.laps or 0
@@ -500,9 +493,9 @@ local function refresh_currencies()
     local C = BGMeter.zenimax.constants
     local st = stats.ap
     st.c:SetHidden(false)
-    local ap = safe(A.get_alliance_points) or 0
+    local ap = A.get_alliance_points() or 0
     if not same(st, ap) then
-        if st.icon then st.icon:SetTexture(safe(A.get_currency_icon, C.CURT_ALLIANCE_POINTS) or "") end
+        if st.icon then st.icon:SetTexture(A.get_currency_icon(C.CURT_ALLIANCE_POINTS) or "") end
         set_text(st.label, F.commas(ap))
         st.tip = "Alliance Points"
     end
@@ -517,9 +510,9 @@ local function refresh_currencies()
     st = stats.telvar
     if TELVAR then
         st.c:SetHidden(false)
-        local tv = safe(A.get_currency, TELVAR, C.CURRENCY_LOCATION_CHARACTER) or 0
+        local tv = A.get_currency(TELVAR, C.CURRENCY_LOCATION_CHARACTER) or 0
         if not same(st, tv) then
-            if st.icon then st.icon:SetTexture(safe(A.get_currency_icon, TELVAR) or "") end
+            if st.icon then st.icon:SetTexture(A.get_currency_icon(TELVAR) or "") end
             set_text(st.label, split and F.abbrev(tv) or F.commas(tv))
             st.tip = "Tel Var Stones\n" .. F.commas(tv)
         end
@@ -530,11 +523,11 @@ local function refresh_currencies()
     st = stats.jerall
     if JM then
         st.c:SetHidden(false)
-        local jm = safe(A.get_currency, JM, C.CURRENCY_LOCATION_CHARACTER) or 0
+        local jm = A.get_currency(JM, C.CURRENCY_LOCATION_CHARACTER) or 0
         if not same(st, jm) then
-            if st.icon then st.icon:SetTexture(safe(A.get_currency_icon, JM) or "") end
+            if st.icon then st.icon:SetTexture(A.get_currency_icon(JM) or "") end
             set_text(st.label, split and F.abbrev(jm) or F.commas(jm))
-            local nm = safe(A.get_currency_name, JM, false, false)
+            local nm = A.get_currency_name(JM, false, false)
             st.tip = ((nm and nm ~= "") and nm or "Jerall Marks") .. "\n" .. F.commas(jm)
         end
     else

@@ -7,7 +7,6 @@ BGMeter.Validate = Val
 
 local NOOP = function() end
 Val.fail = NOOP
-Val.caught = NOOP
 Val.reset = NOOP
 Val.check = function(cond) return cond end
 Val.monotonic = NOOP
@@ -171,10 +170,6 @@ function Val.roundtrip(label, m)
         checked = checked + 1
     end
     return checked
-end
-
-function Val.caught(where, detail)
-    Val.fail("caught." .. where, detail)
 end
 
 function Val.count() return nfail end
