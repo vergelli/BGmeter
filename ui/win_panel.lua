@@ -26,7 +26,7 @@ local split_currency_row
 local function safe(fn, ...)
     if type(fn) ~= "function" then return nil end
     local ok, a, b = pcall(fn, ...)
-    if not ok then return nil end
+    if not ok then BGMeter.Validate.caught("win_panel", a) return nil end
     return a, b
 end
 

@@ -8,7 +8,7 @@ local PREFIX = "BGMeter_"
 local function safe(fn, ...)
     if type(fn) ~= "function" then return nil end
     local ok, a = pcall(fn, ...)
-    if not ok then return nil end
+    if not ok then BGMeter.Validate.caught("acquisition", a) return nil end
     return a
 end
 

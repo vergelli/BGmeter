@@ -39,7 +39,7 @@ end
 local function safe(fn, ...)
     if type(fn) ~= "function" then return nil end
     local ok, a, b = pcall(fn, ...)
-    if not ok then return nil end
+    if not ok then BGMeter.Validate.caught("standing", a) return nil end
     return a, b
 end
 
