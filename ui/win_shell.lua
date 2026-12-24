@@ -679,7 +679,7 @@ end
 local function safe_m(obj, method, ...)
     if not obj or type(obj[method]) ~= "function" then return nil end
     local ok, a = pcall(obj[method], obj, ...)
-    if not ok then return nil end
+    if not ok then BGMeter.Validate.caught("win_shell", a) return nil end
     return a
 end
 

@@ -7,6 +7,7 @@ BGMeter.Validate = Val
 
 local NOOP = function() end
 Val.fail = NOOP
+Val.caught = NOOP
 Val.reset = NOOP
 Val.check = function(cond) return cond end
 Val.monotonic = NOOP
@@ -155,6 +156,25 @@ function Val.roundtrip(label, m)
         checked = checked + 1
     end
     return checked
+end
+
+function Val.caught(where, detail)
+    Val.fail("caught." .. where, detail)
+    local store = BGMeter.zenimax.savedvars
+    local sv = store and store.get()
+    if not sv then return end
+    local log = sv.devCaught
+    if type(log) ~= "table" then
+        log = { n = 0 }
+        sv.devCaught = log
+    end
+    local key = where .. ": " .. tostring(detail):sub(1, 120)
+    if log[key] then
+        log[key] = log[key] + 1
+    elseif log.n < 60 then
+        log[key] = 1
+        log.n = log.n + 1
+    end
 end
 
 function Val.count() return nfail end

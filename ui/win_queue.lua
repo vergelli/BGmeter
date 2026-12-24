@@ -21,14 +21,14 @@ local host = nil
 local function safe(fn, ...)
     if type(fn) ~= "function" then return nil end
     local ok, a, b = pcall(fn, ...)
-    if not ok then return nil end
+    if not ok then BGMeter.Validate.caught("win_queue", a) return nil end
     return a, b
 end
 
 local function safe_m(obj, method, ...)
     if not obj or type(obj[method]) ~= "function" then return nil end
     local ok, a = pcall(obj[method], obj, ...)
-    if not ok then return nil end
+    if not ok then BGMeter.Validate.caught("win_queue", a) return nil end
     return a
 end
 

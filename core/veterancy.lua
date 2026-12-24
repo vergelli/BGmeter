@@ -6,7 +6,7 @@ local V = {}
 local function safe(fn, ...)
     if type(fn) ~= "function" then return nil end
     local ok, a, b, c, d = pcall(fn, ...)
-    if not ok then return nil end
+    if not ok then BGMeter.Validate.caught("veterancy", a) return nil end
     return a, b, c, d
 end
 

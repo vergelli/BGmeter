@@ -28,7 +28,7 @@ local function safe(name, ...)
     local fn = g(name)
     if type(fn) ~= "function" then return nil end
     local ok, a, b, c, d, e = pcall(fn, ...)
-    if not ok then return nil end
+    if not ok then BGMeter.Validate.caught("geo", a) return nil end
     return a, b, c, d, e
 end
 

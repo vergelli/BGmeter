@@ -7,7 +7,7 @@ local Icons = {}
 local function safe(fn, ...)
     if type(fn) ~= "function" then return nil end
     local ok, v = pcall(fn, ...)
-    if not ok then return nil end
+    if not ok then BGMeter.Validate.caught("icons", v) return nil end
     return v
 end
 
