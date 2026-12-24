@@ -62,6 +62,7 @@ ui/templates.xml
 ui/export.lua
 ui/grid.lua
 ui/win_core.lua
+ui/switch.lua
 ui/win_header.lua
 ui/win_battle.lua
 ui/win_chart.lua
