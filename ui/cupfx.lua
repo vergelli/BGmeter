@@ -10,9 +10,9 @@ local GLINT = "EsoUI/Art/HUD/starburst.dds"
 local DOT = "bgmeter/assets/dot.dds"
 local PI = math.pi
 local TAU = 2 * PI
-local VERTS = { VERTEX_POINTS_TOPLEFT, VERTEX_POINTS_TOPRIGHT, VERTEX_POINTS_BOTTOMLEFT, VERTEX_POINTS_BOTTOMRIGHT }
-local BLEND_ADD = TEX_BLEND_MODE_ADD
-local BLEND_ALPHA = TEX_BLEND_MODE_ALPHA
+local VERTS = { VERTEX_POINTS_TOPLEFT or 1, VERTEX_POINTS_TOPRIGHT or 2, VERTEX_POINTS_BOTTOMLEFT or 4, VERTEX_POINTS_BOTTOMRIGHT or 8 }
+local BLEND_ADD = TEX_BLEND_MODE_ADD or 1
+local BLEND_ALPHA = TEX_BLEND_MODE_ALPHA or 0
 local WHITE = { 1, 1, 1 }
 
 local FLAME = { tex = "bgmeter/assets/fx/flame.dds", cols = 8, rows = 4, fps = 14 }
@@ -88,6 +88,12 @@ CupFx.RECIPES = {
         { kind = "glow", tex = "bgmeter/assets/trophies/cup_night_galaxy.dds", ms = 3000, lo = 0.10, hi = 0.70 },
         { kind = "spin", tex = "bgmeter/assets/fx/swirl.dds", x = 0.47, y = 0.33, w = 0.32, h = 0.32, ms = 9000, color = { 0.72, 0.68, 1.00 }, alpha = 0.40 },
         { kind = "glow", tex = "bgmeter/assets/trophies/cup_night_stars.dds", ms = 1100, lo = 0.00, hi = 1.00, flow = 2.50 },
+        { kind = "fall", tex = "bgmeter/assets/fx/halo_back.dds", x = 0.51, y = 0.30, w = 0.95, h = 0.95, ms = 5400, from = 1.00, to = 0.72, color = { 0.74, 0.70, 1.00 }, alpha = 0.55, lead = 0, under = 3, drop = 0.50, rise = 0.16 },
+        { kind = "fall", tex = "bgmeter/assets/fx/halo_front.dds", x = 0.51, y = 0.30, w = 0.95, h = 0.95, ms = 5400, from = 1.00, to = 0.72, color = { 0.74, 0.70, 1.00 }, alpha = 0.55, lead = 0, drop = 0.50, rise = 0.16 },
+        { kind = "fall", tex = "bgmeter/assets/fx/halo_back.dds", x = 0.51, y = 0.30, w = 0.95, h = 0.95, ms = 5400, from = 1.00, to = 0.72, color = { 0.74, 0.70, 1.00 }, alpha = 0.55, lead = 1800, under = 3, drop = 0.50, rise = 0.16 },
+        { kind = "fall", tex = "bgmeter/assets/fx/halo_front.dds", x = 0.51, y = 0.30, w = 0.95, h = 0.95, ms = 5400, from = 1.00, to = 0.72, color = { 0.74, 0.70, 1.00 }, alpha = 0.55, lead = 1800, drop = 0.50, rise = 0.16 },
+        { kind = "fall", tex = "bgmeter/assets/fx/halo_back.dds", x = 0.51, y = 0.30, w = 0.95, h = 0.95, ms = 5400, from = 1.00, to = 0.72, color = { 0.74, 0.70, 1.00 }, alpha = 0.55, lead = 3600, under = 3, drop = 0.50, rise = 0.16 },
+        { kind = "fall", tex = "bgmeter/assets/fx/halo_front.dds", x = 0.51, y = 0.30, w = 0.95, h = 0.95, ms = 5400, from = 1.00, to = 0.72, color = { 0.74, 0.70, 1.00 }, alpha = 0.55, lead = 3600, drop = 0.50, rise = 0.16 },
         { kind = "dust", fx = "twinkle", color = { 0.85, 0.88, 1.00 } },
     },
     celestial = {
@@ -120,8 +126,8 @@ end
 function CupFx.sheen(parent, icon, tex, level)
     local s = P.icon(parent, tex)
     s:SetAnchorFill(icon)
-    s:SetBlendMode(TEX_BLEND_MODE_ADD)
-    s:SetDrawLevel(level or 3)
+    if s.SetBlendMode then s:SetBlendMode(TEX_BLEND_MODE_ADD) end
+    if s.SetDrawLevel then s:SetDrawLevel(level or 3) end
     s:SetHidden(true)
     return s
 end
@@ -156,7 +162,7 @@ function CupFx.particles(anchor, kind, r, g, b, level, w, h)
     ps:SetParticleParameter("Texture", k.tex)
     ps:SetParticleParameter("BlendMode", BLEND_ADD)
     ps:SetParticleParameter("DrawLevel", level or 5)
-    ps:SetParticleParameter("DrawLayer", DL_CONTROLS)
+    ps:SetParticleParameter("DrawLayer", DL_CONTROLS or 1)
     ps:SetParticleParameter("AnchorPoint", CENTER)
     ps:SetParticleParameter("AnchorRelativePoint", TOP)
     ps:SetParticleParameter("Size", k.size)
@@ -276,7 +282,7 @@ function CupFx.load(rig, name)
             c:SetColor(1, 1, 1, 1)
             c:SetAlpha(1)
             c:SetTextureCoords(0, 1, 0, 1)
-            c:SetTextureRotation(0, 0.5, 0.5)
+            if c.SetTextureRotation then c:SetTextureRotation(0, 0.5, 0.5) end
             c.frame, c.k = nil, nil
             if kind == "flame" then
                 c:SetTexture(FLAME.tex)
@@ -348,7 +354,7 @@ function CupFx.tick(rig, t)
             end
             paint(c, spec.color, env * spec.alpha)
         elseif kind == "spin" then
-            c:SetTextureRotation(TAU * t / spec.ms, 0.5, 0.5)
+            if c.SetTextureRotation then c:SetTextureRotation(TAU * t / spec.ms, 0.5, 0.5) end
             if spec.pulse then
                 paint(c, spec.color or WHITE, spec.lo + (spec.hi - spec.lo) * (0.5 + 0.5 * math.sin(TAU * t / spec.pulse)))
             end
@@ -359,6 +365,16 @@ function CupFx.tick(rig, t)
             c:SetDimensions(spec.w * w * size, spec.h * h * size)
             local a = (1 - u) * (1 - u)
             if u < 0.12 then a = a * u / 0.12 end
+            paint(c, spec.color or WHITE, spec.alpha * a)
+        elseif kind == "fall" then
+            local u = ((t + (spec.lead or 0)) % spec.ms) / spec.ms
+            local size = spec.from + (spec.to - spec.from) * u
+            c:SetDimensions(spec.w * w * size, spec.h * h * size)
+            c:ClearAnchors()
+            c:SetAnchor(CENTER, rig.icon, TOPLEFT, spec.x * w, (spec.y + spec.drop * u) * h)
+            local f = 1 - u
+            local a = f * math.sqrt(f)
+            if u < spec.rise then a = a * u / spec.rise end
             paint(c, spec.color or WHITE, spec.alpha * a)
         end
     end
