@@ -10,6 +10,7 @@
 ### Changed
 - Scoreboard: a damage taken value no longer opens a card of its own, which kept the row from lighting its band in the share of the fight. Hovering anywhere on a row now lights that player's band, the objective value included, and that one keeps its card.
 - Competitive Standing: the Mythic cup is a new one, glossy black obsidian with lava in its cracks and a bowl of orange crystal, brighter than the cup it replaces. With animations on, the lava pulses up the cracks, a fire burns over the rim and embers leave the whole cup, in the panel and in the tier-up banner.
+- The MVP medal is platinum, to stand apart from the gold title medals: a winged star beside the title in Your Haul, a star with a ribbon in the scoreboard rows and in the footer.
 
 ## [1.0.0] - 2026-11-01
 
