@@ -24,8 +24,7 @@ local ui = nil
 local run = { on = false, still = false, t0 = 0, tier = nil, rank = 0 }
 
 local function now()
-    if GetGameTimeMilliseconds then return GetGameTimeMilliseconds() end
-    return os.clock() * 1000
+    return GetGameTimeMilliseconds()
 end
 
 local function ease_out(t)
@@ -41,22 +40,22 @@ local function build()
     root:SetDimensions(460, CUP + 80)
     root:SetAnchor(TOP, GuiRoot, TOP, 0, TOP_Y)
     root:SetDrawTier(DT_HIGH)
-    if DL_OVERLAY and root.SetDrawLayer then root:SetDrawLayer(DL_OVERLAY) end
+    root:SetDrawLayer(DL_OVERLAY)
     root:SetMouseEnabled(false)
     root:SetHidden(true)
     local glow = P.icon(root, "bgmeter/assets/glow.dds")
     glow:SetDimensions(GLOW, GLOW)
     glow:SetAnchor(CENTER, root, TOP, 0, CUP / 2 + 6)
-    if glow.SetBlendMode then glow:SetBlendMode(TEX_BLEND_MODE_ADD) end
-    if glow.SetDrawLevel then glow:SetDrawLevel(1) end
+    glow:SetBlendMode(TEX_BLEND_MODE_ADD)
+    glow:SetDrawLevel(1)
     local glass = P.icon(root, Pn.TROPHY_GLASS)
     glass:SetDimensions(CUP, CUP)
     glass:SetAnchor(CENTER, root, TOP, 0, CUP / 2 + 6)
-    if glass.SetDrawLevel then glass:SetDrawLevel(2) end
+    glass:SetDrawLevel(2)
     local metal = P.icon(root, Pn.TROPHY_METAL)
     metal:SetDimensions(CUP, CUP)
     metal:SetAnchor(CENTER, root, TOP, 0, CUP / 2 + 6)
-    if metal.SetDrawLevel then metal:SetDrawLevel(6) end
+    metal:SetDrawLevel(6)
     local sheen = BGMeter.UI.cupfx.sheen(root, metal, Pn.TROPHY_METAL, 7)
     local title = P.label(root, S.FONT.banner, K.COLOR.gold)
     title:SetAnchor(TOP, root, TOP, 0, CUP + 14)

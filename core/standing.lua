@@ -90,9 +90,7 @@ function Standing.celebrate(rank)
         return CENTER_SCREEN_ANNOUNCE:CreateMessageParams(CSA_CATEGORY_LARGE_TEXT, sound)
     end)
     if not ok or not mp then return end
-    if CENTER_SCREEN_ANNOUNCE_TYPE_SYSTEM_BROADCAST and mp.SetCSAType then
-        mp:SetCSAType(CENTER_SCREEN_ANNOUNCE_TYPE_SYSTEM_BROADCAST)
-    end
+    mp:SetCSAType(CENTER_SCREEN_ANNOUNCE_TYPE_SYSTEM_BROADCAST)
     mp:SetText("|cF2CC59TOP 100|r", string.format("competitive leaderboard  ·  rank #%d", rank))
     pcall(function() CENTER_SCREEN_ANNOUNCE:AddMessageWithParams(mp) end)
 end

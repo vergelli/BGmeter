@@ -27,7 +27,7 @@ function P.rect(parent, color, name)
     local c = ui().create_control(name or uniq("BGMeterRect"), parent, CT_TEXTURE)
     c:SetTexture(FILL)
     c:SetTextureCoords(0, 1, 0, 0.05)
-    if c.SetPixelRoundingEnabled then c:SetPixelRoundingEnabled(false) end
+    c:SetPixelRoundingEnabled(false)
     local col = color or { 1, 1, 1, 1 }
     c:SetColor(col[1], col[2], col[3], col[4] or 1)
     return c
@@ -124,8 +124,8 @@ function P.gold_button(parent, label, name, square)
         b:SetMouseOverTexture(tex.over)
         b:SetPressedTexture(tex.down)
         b:SetDisabledTexture(tex.disabled)
-        if b.SetEndCapWidth then b:SetEndCapWidth(0) end
-        if b.SetMouseOverBlendMode then b:SetMouseOverBlendMode(TEX_BLEND_MODE_ALPHA or 0) end
+        b:SetEndCapWidth(0)
+        b:SetMouseOverBlendMode(TEX_BLEND_MODE_ALPHA)
     end
     P.button_text_color(b, true)
     return b
@@ -147,7 +147,7 @@ function P.button_text_color(b, lit)
 end
 
 function P.button_text_silver(b, font)
-    if font and b.SetFont then b:SetFont(font) end
+    if font then b:SetFont(font) end
     if not b.SetNormalFontColor then return end
     b:SetNormalFontColor(0.84, 0.82, 0.78, 1)
     b:SetMouseOverFontColor(1, 1, 1, 1)
@@ -166,8 +166,8 @@ function P.line(parent, color, thickness)
         return ui().create_from_virtual(uniq("BGMeterLine"), parent, "BGMeterLineTemplate")
     end)
     if not ok or not c then return nil end
-    if c.SetPixelRoundingEnabled then c:SetPixelRoundingEnabled(false) end
-    if c.SetThickness then c:SetThickness(thickness or 2) end
+    c:SetPixelRoundingEnabled(false)
+    c:SetThickness(thickness or 2)
     local col = color or { 1, 1, 1, 1 }
     c:SetColor(col[1], col[2], col[3], col[4] or 1)
     return c

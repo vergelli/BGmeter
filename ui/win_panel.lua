@@ -41,7 +41,7 @@ local TIERS = BGMeter.Standing.TIERS
 Panel.TIERS = TIERS
 Panel.TROPHY_METAL, Panel.TROPHY_GLASS = TROPHY_METAL, TROPHY_GLASS
 local LEADERBOARD_ICON = "EsoUI/Art/Journal/journal_tabIcon_leaderboard_up.dds"
-local VERTS = { VERTEX_POINTS_TOPLEFT or 1, VERTEX_POINTS_TOPRIGHT or 2, VERTEX_POINTS_BOTTOMLEFT or 4, VERTEX_POINTS_BOTTOMRIGHT or 8 }
+local VERTS = { VERTEX_POINTS_TOPLEFT, VERTEX_POINTS_TOPRIGHT, VERTEX_POINTS_BOTTOMLEFT, VERTEX_POINTS_BOTTOMRIGHT }
 local WHITE = { 1, 1, 1 }
 
 local function paint(ic, r, g, b)
@@ -86,8 +86,7 @@ local SWEEP_WIDTH = 0.14
 local SWEEP_FRAMES = 24
 
 local function fx_now()
-    if GetGameTimeMilliseconds then return GetGameTimeMilliseconds() end
-    return os.clock() * 1000
+    return GetGameTimeMilliseconds()
 end
 
 local function trophy_tier(rank)
@@ -138,7 +137,7 @@ local function glint_set(ic, u, side)
     local s = math.sin(math.pi * u)
     ic:SetAlpha(s)
     ic:SetScale(0.5 + 0.7 * s)
-    if ic.SetTextureRotation then ic:SetTextureRotation(u * math.pi * 0.5 * side) end
+    ic:SetTextureRotation(u * math.pi * 0.5 * side)
     ic:SetHidden(false)
 end
 
@@ -226,12 +225,12 @@ local function ensure_fx_controls(st)
     st.glow = P.icon(st.c, "bgmeter/assets/glow.dds")
     st.glow:SetAnchor(CENTER, st.icon, CENTER, 0, 0)
     st.glow:SetDimensions(64, 64)
-    if st.glow.SetBlendMode then st.glow:SetBlendMode(TEX_BLEND_MODE_ADD) end
-    if st.glow.SetDrawLevel then st.glow:SetDrawLevel(1) end
+    st.glow:SetBlendMode(TEX_BLEND_MODE_ADD)
+    st.glow:SetDrawLevel(1)
     st.glass = P.icon(st.c, TROPHY_GLASS)
     st.glass:SetAnchorFill(st.icon)
-    if st.glass.SetDrawLevel then st.glass:SetDrawLevel(1) end
-    if st.icon.SetDrawLevel then st.icon:SetDrawLevel(5) end
+    st.glass:SetDrawLevel(1)
+    st.icon:SetDrawLevel(5)
     st.sheen = BGMeter.UI.cupfx.sheen(st.c, st.icon, TROPHY_METAL, 6)
     st.rig = BGMeter.UI.cupfx.rig(st.c, st.icon, 6, 2)
     st.glint1 = P.icon(st.c, GLINT)
@@ -241,8 +240,8 @@ local function ensure_fx_controls(st)
     st.glint2:SetDimensions(10, 10)
     st.glint2:SetAnchor(CENTER, st.icon, BOTTOMLEFT, 9, -9)
     for _, ic in ipairs({ st.glint1, st.glint2 }) do
-        if ic.SetBlendMode then ic:SetBlendMode(TEX_BLEND_MODE_ADD) end
-        if ic.SetDrawLevel then ic:SetDrawLevel(6) end
+        ic:SetBlendMode(TEX_BLEND_MODE_ADD)
+        ic:SetDrawLevel(6)
         ic:SetHidden(true)
     end
 end
@@ -725,7 +724,7 @@ function Panel.build(pw, opts)
     end
     for _, key in ipairs({ "ap", "telvar", "jerall" }) do
         local lbl = stats[key].label
-        if lbl.SetFont then lbl:SetFont(S.FONT.row) end
+        lbl:SetFont(S.FONT.row)
     end
     return stats
 end

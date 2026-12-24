@@ -167,8 +167,8 @@ local function name_row(b, i)
         nm.label:SetAnchor(LEFT, hit, LEFT, 12, 0)
         nm.label:SetAnchor(RIGHT, hit, RIGHT, -2, 0)
         nm.label:SetHeight(14)
-        if nm.label.SetMaxLineCount then nm.label:SetMaxLineCount(1) end
-        if TEXT_WRAP_MODE_ELLIPSIS and nm.label.SetWrapMode then nm.label:SetWrapMode(TEXT_WRAP_MODE_ELLIPSIS) end
+        nm.label:SetMaxLineCount(1)
+        nm.label:SetWrapMode(TEXT_WRAP_MODE_ELLIPSIS)
         hit:SetHandler("OnMouseEnter", function() W._presence_name_hover(i) end)
         hit:SetHandler("OnMouseExit", function() W._presence_name_hover(nil) end)
         b.presNames[i] = nm
@@ -318,16 +318,16 @@ local function polygon_setup(b, model, pw, H)
         b.pres_poly_pool = BGMeter.Plot.pool.new(function() return P.polygon(b.presPlot) end, reset, "presence.polys")
         b.pres_seam_pool = BGMeter.Plot.pool.new(function()
             local r = P.polygon(b.presPlot)
-            if r.SetDrawLevel then r:SetDrawLevel(2) end
+            r:SetDrawLevel(2)
             return r
         end, reset, "presence.seams")
         b.pres_shade_pool = BGMeter.Plot.pool.new(function()
             local r = P.polygon(b.presPlot)
-            if r.SetDrawLevel then r:SetDrawLevel(3) end
+            r:SetDrawLevel(3)
             return r
         end, reset, "presence.shades")
         b.presCursorShape = P.polygon(b.presPlot)
-        if b.presCursorShape.SetDrawLevel then b.presCursorShape:SetDrawLevel(4) end
+        b.presCursorShape:SetDrawLevel(4)
     end
     local cs = b.presCursorShape
     cs:ClearAnchors()
@@ -345,7 +345,7 @@ local function polygon_setup(b, model, pw, H)
         c:SetDimensions(pw, H)
         c:SetSmoothingEnabled(false)
         if AREA.border then
-            if POLYGON_BORDER_DIRECTION_IN then c:SetBorderDirection(POLYGON_BORDER_DIRECTION_IN) end
+            c:SetBorderDirection(POLYGON_BORDER_DIRECTION_IN)
             c:SetBorderThickness(1, 1, 0)
             c:SetBorderColor(0, 0, 0, 0.85)
         else
@@ -634,16 +634,16 @@ function U.build_presence(b)
     b.pres_pool = Pool.new(function() return P.rect(plot, { 1, 1, 1, 1 }) end, reset, "presence.rects")
     b.pres_line_pool = Pool.new(function()
         local r = P.rect(plot, { 1, 1, 1, 1 })
-        if r.SetDrawLevel then r:SetDrawLevel(2) end
+        r:SetDrawLevel(2)
         return r
     end, reset, "presence.lines")
     b.pres_veil_pool = Pool.new(function()
         local r = P.rect(plot, VEIL)
-        if r.SetDrawLevel then r:SetDrawLevel(3) end
+        r:SetDrawLevel(3)
         return r
     end, reset, "presence.veils")
     b.presCursor = P.rect(plot, { 1, 1, 1, 0.45 })
-    if b.presCursor.SetDrawLevel then b.presCursor:SetDrawLevel(4) end
+    b.presCursor:SetDrawLevel(4)
     b.presCursor:SetHidden(true)
     b.presNames = {}
     b.presNameSeps = {}
@@ -1157,9 +1157,9 @@ function W.canvas_probe(arg)
     if not c then
         c = P.canvas(b.presPlot)
         if c then
-            if c.SetDrawLayer and DL_OVERLAY then c:SetDrawLayer(DL_OVERLAY) end
-            if c.SetDrawLevel then c:SetDrawLevel(3) end
-            if c.SetMouseEnabled then c:SetMouseEnabled(false) end
+            c:SetDrawLayer(DL_OVERLAY)
+            c:SetDrawLevel(3)
+            c:SetMouseEnabled(false)
             b.presCanvas = c
         end
     end

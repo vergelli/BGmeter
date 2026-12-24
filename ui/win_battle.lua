@@ -6,8 +6,8 @@ local W = U.W
 local SEC = U.SEC
 local set_text, set_bar, make_clickable = U.set_text, U.set_bar, U.make_clickable
 local ICON_STAR, ICON_SORTUP, ICON_SORTDN = U.ICON_STAR, U.ICON_SORTUP, U.ICON_SORTDN
-local VP_LEFT = (VERTEX_POINTS_TOPLEFT or 1) + (VERTEX_POINTS_BOTTOMLEFT or 4)
-local VP_RIGHT = (VERTEX_POINTS_TOPRIGHT or 2) + (VERTEX_POINTS_BOTTOMRIGHT or 8)
+local VP_LEFT = (VERTEX_POINTS_TOPLEFT) + (VERTEX_POINTS_BOTTOMLEFT)
+local VP_RIGHT = (VERTEX_POINTS_TOPRIGHT) + (VERTEX_POINTS_BOTTOMRIGHT)
 local MVP_GLOW = "bgmeter/assets/glow.dds"
 local ICE = { 0.72, 0.90, 1.00 }
 
@@ -138,7 +138,7 @@ end
 
 local function one_line(lbl)
     lbl:SetHeight(14)
-    if TEXT_WRAP_MODE_ELLIPSIS and lbl.SetWrapMode then lbl:SetWrapMode(TEXT_WRAP_MODE_ELLIPSIS) end
+    lbl:SetWrapMode(TEXT_WRAP_MODE_ELLIPSIS)
 end
 
 local function list_width() return W.cur_w - 2 * L.margin - L.haul_w - L.gap end
@@ -473,10 +473,8 @@ function W._make_row(parent)
     row.name:SetAnchor(LEFT, row.container, LEFT, NAME_X, 0)
     row.name:SetHeight(L.row_h)
     row.name:SetHorizontalAlignment(TEXT_ALIGN_LEFT)
-    if row.name.SetMaxLineCount then row.name:SetMaxLineCount(1) end
-    if TEXT_WRAP_MODE_ELLIPSIS and row.name.SetWrapMode then
-        row.name:SetWrapMode(TEXT_WRAP_MODE_ELLIPSIS)
-    end
+    row.name:SetMaxLineCount(1)
+    row.name:SetWrapMode(TEXT_WRAP_MODE_ELLIPSIS)
 
     for _, col in ipairs(COLS) do
         local lbl = P.label(row.container, S.FONT.row, K.COLOR.text)
@@ -514,7 +512,7 @@ local function apply_dynamic_min_width(m)
     local maxw = 0
     for _, prow in ipairs(m.battle) do
         W.measure:SetText(U.player_ident(prow))
-        local tw = W.measure:GetTextWidth() or 0
+        local tw = W.measure:GetTextWidth()
         if tw > maxw then maxw = tw end
     end
     if maxw <= 0 then return end
@@ -771,7 +769,7 @@ function SEC.battle(m, animate)
                 row.mvpGlow = P.icon(row.container, MVP_GLOW)
                 row.mvpGlow:SetDimensions(40, 40)
                 row.mvpGlow:SetAnchor(CENTER, row.name, LEFT, 11, 0)
-                if row.mvpGlow.SetBlendMode then row.mvpGlow:SetBlendMode(TEX_BLEND_MODE_ADD) end
+                row.mvpGlow:SetBlendMode(TEX_BLEND_MODE_ADD)
                 row.mvpGlow:SetColor(ICE[1], ICE[2], ICE[3], 0.7)
             end
             row.mvpFrame:SetHidden(false)
@@ -784,7 +782,7 @@ function SEC.battle(m, animate)
             if not row.youFrame then
                 row.youFrame = P.frame_thin(row.container)
                 row.youFrame:SetAnchorFill(row.container)
-                if row.youFrame.SetEdgeColor then row.youFrame:SetEdgeColor(0.86, 0.86, 0.86, 0.7) end
+                row.youFrame:SetEdgeColor(0.86, 0.86, 0.86, 0.7)
             end
             row.youFrame:SetHidden(false)
         elseif row.youFrame then
@@ -792,21 +790,17 @@ function SEC.battle(m, animate)
         end
         row.container:SetHandler("OnMouseUp", function(_, button, upInside)
             if not upInside then return end
-            if MOUSE_BUTTON_INDEX_RIGHT and button == MOUSE_BUTTON_INDEX_RIGHT then
+            if button == MOUSE_BUTTON_INDEX_RIGHT then
                 local name = prow.displayName or prow.charName
                 if name and not prow.isLocal
                     and type(ClearMenu) == "function" and type(AddMenuItem) == "function"
                     and type(ShowMenu) == "function" then
                     name = (name:gsub("%^.*$", ""))
                     ClearMenu()
-                    if CHAT_SYSTEM and CHAT_SYSTEM.StartTextEntry and CHAT_CHANNEL_WHISPER then
-                        AddMenuItem("Whisper " .. name, function()
-                            CHAT_SYSTEM:StartTextEntry("", CHAT_CHANNEL_WHISPER, name)
-                        end)
-                    end
-                    if type(GroupInviteByName) == "function" then
-                        AddMenuItem("Invite to Group", function() GroupInviteByName(name) end)
-                    end
+                    AddMenuItem("Whisper " .. name, function()
+                        CHAT_SYSTEM:StartTextEntry("", CHAT_CHANNEL_WHISPER, name)
+                    end)
+                    AddMenuItem("Invite to Group", function() GroupInviteByName(name) end)
                     ShowMenu(row.container)
                 end
                 return

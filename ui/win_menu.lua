@@ -233,7 +233,7 @@ local function build_launcher()
     launcher.glowFx = P.icon(win, "bgmeter/assets/glow.dds")
     launcher.glowFx:SetAnchor(CENTER, win, CENTER, 0, 0)
     launcher.glowFx:SetDimensions(LSZ * 2.2, LSZ * 2.2)
-    if launcher.glowFx.SetBlendMode then launcher.glowFx:SetBlendMode(TEX_BLEND_MODE_ADD) end
+    launcher.glowFx:SetBlendMode(TEX_BLEND_MODE_ADD)
     launcher.glowFx:SetHidden(true)
 
     launcher.glow = P.icon(win, LAUNCHER_ICON)
@@ -333,7 +333,7 @@ local function build()
     panel.logo = P.icon(pw, K.LOGO)
     panel.logo:SetDimensions(60, 60)
     panel.logo:SetAnchor(TOPLEFT, pw, TOPLEFT, -15, -15)
-    if panel.logo.SetDrawLevel then panel.logo:SetDrawLevel(20) end
+    panel.logo:SetDrawLevel(20)
 
     panel.title = P.label(pw, S.FONT.title, K.COLOR.text)
     panel.title:SetText(K.TITLE .. "  ·  Registry")

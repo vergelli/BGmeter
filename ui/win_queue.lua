@@ -268,7 +268,7 @@ function Q.build(pw, opts)
     end
     if q.combo then
         local g = K.COLOR.gold
-        if q.combo.SetFont then q.combo:SetFont("ZoFontGameBold") end
+        q.combo:SetFont("ZoFontGameBold")
         if q.combo.SetSelectedColor then q.combo:SetSelectedColor(g[1], g[2], g[3], 1) end
         if q.combo.SetHighlightedColor then q.combo:SetHighlightedColor(1, 0.94, 0.66, 1) end
     end
