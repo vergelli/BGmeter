@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
 ### Added
 - Share of the fight: a new chart in the match report. Every player is a band across the whole match, and the height of the band is their share of the match at each moment, from six things weighed the same: damage, kills, assists, healing, damage taken and the objective. In each one the best player of the match counts as one, so no unit outweighs another, and what a player stands out in counts more. The shares are taken with a contrast of 2: a player who does twice as much as another gets a band four times as tall, so whoever carried is hard to miss and whoever did little is a thin line. A memory of 45 seconds, 90 in matches of more than ten players, keeps it about the recent. It shows who carried, and when. The stretches where the match was not running, before the gates open and between rounds, are dimmed. Your team sits at the bottom and a white line parts the teams. Each band is drawn as one smooth shape that unrolls from left to right when the chart opens. With eight players it is one more strip that fills the room between the last row of the scoreboard and the match timeline. In the larger formats a gold bar opens it in the place of the scoreboard, and the same click brings the scoreboard back. Bands are coloured by class, with tones for a repeated class, or by team. Hovering a band names the player with their share at that moment, their peak and their numbers in each of the six, and lights their row; hovering a row lights its band. It can be switched off in the settings.
 - During a match the addon now records healing, damage taken, assists and points per player over time, not only damage. Matches recorded before this draw the new chart from damage alone and say so.
@@ -11,6 +13,7 @@
 - Registry: the tabs on its right edge (Marks, Arenas, Familiar faces, Saved matches and About) are medallions carved in warm stone, drawn for the addon, in place of the game's glyphs. They follow the scoreboard's column icons: darker at rest, lit from behind in green under the mouse and while their drawer is open, and a pixel lower while pressed.
 - Competitive Standing: each of the first ten ranks has a cup of its own, with its own theme and its own animation, in the panel, in Your Haul and in the tier-up banner. From tenth to first: Glacier, Storm, Wild, Abyss, Blood, Souls, Dragon, Night Sky, Celestial and War. Lightning strikes the Storm cup once a second, and now and then the Abyss cup and the crown of the first one; the Blood cup beats like a heart, a black hole turns inside the Celestial halo, and the first cup burns and sends out a shockwave with every strike. The Dragon cup and the first cup are drawn larger than their box, so the cup itself matches the others in size. Climbing a rank inside the top ten raises the banner with the new cup. They replace the single platinum Champion cup.
 - Registry: when the window is wide enough, the cup of your competitive standing is shown a second time, large, in the middle of the header between the two columns, up to 84 px. The large cup carries the animation and the small one in its row stands still. The Registry now opens 490 px wide, where the large cup shows at its full size; a window you had resized keeps the size you gave it, and in a narrow one the cup stays in its row as before.
+- The cup of rank 3 has rings of mist: three faint rings leave the cup's own silver ring one after another, slide down around it, passing behind and in front, narrow with the stem and fade before the foot.
 
 ### Changed
 - Scoreboard: a damage taken value no longer opens a card of its own, which kept the row from lighting its band in the share of the fight. Hovering anywhere on a row now lights that player's band, the objective value included, and that one keeps its card.
@@ -18,6 +21,14 @@
 - The MVP medal is platinum, to stand apart from the gold title medals: a winged star beside the title in Your Haul, a star with a ribbon in the scoreboard rows and in the footer.
 - Competitive Standing: the tier-up banner and the top 100 announcement no longer rise at the end of the match, inside the battleground, where they competed with everything else on screen. They wait until you are out, and rise a moment after the loading screen.
 - Scoreboard: the column headers wear icons drawn for the addon, carved in blue slate, in place of the game's. Under the mouse an icon lights from behind in green, and it sinks while pressed.
+- Share of the fight: the bands rest see-through, like the fills of the other charts of the report, so the chart no longer stands out above them. The band under the pointer lights up fully and the others dim, as before.
+- Share of the fight, with the chart open: the names beside it read as a table. A line parts the chart from the names and every name has a faint line under it; the white line still marks where one team ends and the next begins.
+
+### Fixed
+- The points a ranked match earned stay on that match. They were worked out when the result arrived and then replaced by zero at the next reading of the leaderboard, such as opening the Registry, so the report showed the score with no gain; a reading after the weekly reset could even leave a large negative number on the last match. Each match now keeps the standing it started from, and a reading from another period is not taken as its result. Whether the match was rated is read once, as it ends, not again after leaving it.
+- Registry: the large cup in the header stays in the middle when the width changes without changing the cup's size. After a double click on the header, which puts the window back at its own size, it stayed where the wider window had it, over the currencies.
+- Share of the fight: the thin gold frame around the chart could lose one of its sides, most often the top one with the chart open. Its lines are now exactly one screen pixel thick and sit on whole pixels, whatever the interface scale.
+- The game client could freeze on accepting a battleground with the Registry open on an animated cup. The dust of the cups is drawn with the game's own physics particles, whose step never ends if it is asked to advance by no time at all. The cups now use a particle of their own that skips the step when time has not moved.
 
 ## [1.0.0] - 2026-11-01
 

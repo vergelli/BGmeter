@@ -92,8 +92,7 @@ local function apply_art_cover()
     local w = panel.win:GetWidth() - 4
     local h = panel.win:GetHeight() - 4
     if w <= 0 or h <= 0 then return end
-    local tw, th
-    pcall(function() tw, th = art:GetTextureFileDimensions() end)
+    local tw, th = art:GetTextureFileDimensions()
     if not tw or tw <= 0 or not th or th <= 0 then
         art:SetTextureCoords(0, 1, 0, 1)
         if art_tries < 3 and type(zo_callLater) == "function" then
@@ -233,7 +232,7 @@ local function build_launcher()
     launcher.glowFx = P.icon(win, "bgmeter/assets/glow.dds")
     launcher.glowFx:SetAnchor(CENTER, win, CENTER, 0, 0)
     launcher.glowFx:SetDimensions(LSZ * 2.2, LSZ * 2.2)
-    if launcher.glowFx.SetBlendMode then launcher.glowFx:SetBlendMode(TEX_BLEND_MODE_ADD) end
+    launcher.glowFx:SetBlendMode(TEX_BLEND_MODE_ADD)
     launcher.glowFx:SetHidden(true)
 
     launcher.glow = P.icon(win, LAUNCHER_ICON)
@@ -333,7 +332,7 @@ local function build()
     panel.logo = P.icon(pw, K.LOGO)
     panel.logo:SetDimensions(60, 60)
     panel.logo:SetAnchor(TOPLEFT, pw, TOPLEFT, -15, -15)
-    if panel.logo.SetDrawLevel then panel.logo:SetDrawLevel(20) end
+    panel.logo:SetDrawLevel(20)
 
     panel.title = P.label(pw, S.FONT.title, K.COLOR.text)
     panel.title:SetText(K.TITLE .. "  ·  Registry")
@@ -745,9 +744,7 @@ function M.show_menu()
     each_drawer("on_menu_shown")
     local A = BGMeter.zenimax.api
     local C = BGMeter.zenimax.constants
-    if type(A.query_bg_leaderboard) == "function" then
-        pcall(A.query_bg_leaderboard, C.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
-    end
+    A.query_bg_leaderboard(C.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
     Sound.play("menu")
 end
 
@@ -827,10 +824,8 @@ function M.init()
     if SCENE_MANAGER then
         local function handler(_, newState) M.on_scene_state(newState) end
         for _, name in ipairs({ "hud", "hudui" }) do
-            local ok, sc = pcall(function() return SCENE_MANAGER:GetScene(name) end)
-            if ok and sc and type(sc.RegisterCallback) == "function" then
-                pcall(function() sc:RegisterCallback("StateChange", handler) end)
-            end
+            local sc = SCENE_MANAGER:GetScene(name)
+            if sc then sc:RegisterCallback("StateChange", handler) end
         end
     end
     on_hud = (BGMeter.zenimax.scene and BGMeter.zenimax.scene.is_hud_scene()) and true or false

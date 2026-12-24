@@ -43,6 +43,21 @@ function Val.fail(name, detail)
     end
     local Log = BGMeter.Log
     if Log and Log.debug then Log.debug("validate %s: %s", tostring(name), tostring(detail)) end
+    local store = BGMeter.zenimax.savedvars
+    local sv = store and store.get()
+    if not sv then return end
+    local log = sv.devCaught
+    if type(log) ~= "table" then
+        log = { n = 0 }
+        sv.devCaught = log
+    end
+    local key = tostring(name) .. ": " .. tostring(detail):sub(1, 120)
+    if log[key] then
+        log[key] = log[key] + 1
+    elseif log.n < 60 then
+        log[key] = 1
+        log.n = log.n + 1
+    end
 end
 
 function Val.check(cond, name, detail)
@@ -97,8 +112,8 @@ local function check_series(label, nm, key, raw, n)
     local Match = BGMeter.Match
     local back = Match.unpack_series(Match.pack_series(raw, n), n)
     for i = 1, n do
-        local a, b = raw[i] or 0, back[i] or 0
-        if math.abs(a - b) > 1 then
+        local a, b = raw[i], back[i] or 0
+        if a ~= nil and math.abs(a - b) > 1 then
             Val.fail("codec." .. label, string.format("%s.%s[%d] %s vs %s", tostring(nm), key, i, tostring(a), tostring(b)))
             return
         end

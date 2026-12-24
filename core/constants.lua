@@ -7,7 +7,7 @@ local K = {}
 K.ADDON_NAME = "bgmeter"
 K.TITLE      = "BGmeter"
 K.LOGO       = "bgmeter/assets/launcher.dds"
-K.VERSION    = "1.0.0"
+K.VERSION    = "1.1.0"
 K.SAVED_VARS = "BGMeterSavedVars"
 K.SLASH      = "/bgmeter"
 
@@ -151,6 +151,8 @@ K.ALPHA = {
     row_mvp      = 0.16,
     row_you      = 0.07,
     ribbon_fill    = 0.50,
+    presence_fill  = 0.68,
+    presence_rule  = 0.22,
     ribbon_neutral = 0.14,
 }
 

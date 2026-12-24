@@ -31,6 +31,12 @@ local AXIS_LABEL = { damage = "damage", kills = "kills", assists = "assists", he
 SEC.PRESENCE_BAR = BAR_H + 2
 
 local ST = { drawn = 0, total = 0, nrect = 0, steps = 0 }
+
+local function band_alpha(k)
+    local hover = ST.hover
+    if hover == nil then return K.ALPHA.presence_fill end
+    return hover == k and 1 or DIM
+end
 local ctl = {}
 local col_r, col_g, col_b = {}, {}, {}
 local tmp_color = { 0, 0, 0 }
@@ -72,6 +78,7 @@ local function release(b)
     if b.presCanvas then b.presCanvas:SetHidden(true) end
     for i = 1, #b.presNames do b.presNames[i].hit:SetHidden(true) end
     for i = 1, #b.presNameSeps do b.presNameSeps[i]:SetHidden(true) end
+    if b.presNameRule then b.presNameRule:SetHidden(true) end
     b.presCursor:SetHidden(true)
     if b.presCursorShape then b.presCursorShape:SetHidden(true) end
     b.presProg:SetHidden(true)
@@ -100,7 +107,7 @@ local function place(b, i)
         r:SetAnchor(TOPLEFT, b.presPlot, TOPLEFT, x, lay.H - R.y1[i] + gap)
         r:SetDimensions(math.max(1, w), h - gap)
         r:SetColor(col_r[k], col_g[k], col_b[k], 1)
-        r:SetAlpha((ST.hover and ST.hover ~= k) and DIM or 1)
+        r:SetAlpha(band_alpha(k))
         r:SetHidden(false)
         ctl[i] = r
         return
@@ -167,8 +174,8 @@ local function name_row(b, i)
         nm.label:SetAnchor(LEFT, hit, LEFT, 12, 0)
         nm.label:SetAnchor(RIGHT, hit, RIGHT, -2, 0)
         nm.label:SetHeight(14)
-        if nm.label.SetMaxLineCount then nm.label:SetMaxLineCount(1) end
-        if TEXT_WRAP_MODE_ELLIPSIS and nm.label.SetWrapMode then nm.label:SetWrapMode(TEXT_WRAP_MODE_ELLIPSIS) end
+        nm.label:SetMaxLineCount(1)
+        nm.label:SetWrapMode(TEXT_WRAP_MODE_ELLIPSIS)
         hit:SetHandler("OnMouseEnter", function() W._presence_name_hover(i) end)
         hit:SetHandler("OnMouseExit", function() W._presence_name_hover(nil) end)
         b.presNames[i] = nm
@@ -183,6 +190,16 @@ local function place_names(b)
     local rh = ST.H / nb
     local x = FRAME + ST.pw + 4
     local seps = 0
+    local gold, px = K.COLOR.gold, P.pixel()
+    local rule = b.presNameRule
+    if not rule then
+        rule = P.hairline(b.presFrame, { gold[1], gold[2], gold[3], 0.45 })
+        b.presNameRule = rule
+    end
+    rule:ClearAnchors()
+    rule:SetAnchor(TOPLEFT, b.presFrame, TOPLEFT, x - 2, 0)
+    rule:SetDimensions(px, ST.H + 2 * FRAME)
+    rule:SetHidden(false)
     for k = 1, nb do
         local nm = name_row(b, k)
         local band = model.bands[k]
@@ -200,16 +217,21 @@ local function place_names(b)
         end
         nm.hit:SetAlpha((ST.hover and ST.hover ~= k) and NAME_DIM or 1)
         nm.hit:SetHidden(false)
-        if k < nb and band.team ~= model.bands[k + 1].team then
+        if k < nb then
             seps = seps + 1
             local s = b.presNameSeps[seps]
             if not s then
-                s = P.rect(b.presFrame, { 1, 1, 1, 0.30 })
+                s = P.hairline(b.presFrame, { 1, 1, 1, 1 })
                 b.presNameSeps[seps] = s
             end
+            if band.team ~= model.bands[k + 1].team then
+                s:SetColor(1, 1, 1, 0.30)
+            else
+                s:SetColor(gold[1], gold[2], gold[3], K.ALPHA.presence_rule)
+            end
             s:ClearAnchors()
-            s:SetAnchor(TOPLEFT, b.presFrame, TOPLEFT, x, FRAME + y)
-            s:SetDimensions(GUTTER - 4, 1)
+            s:SetAnchor(TOPLEFT, b.presFrame, TOPLEFT, x - 2, FRAME + y)
+            s:SetDimensions(GUTTER + FRAME - 3, px)
             s:SetHidden(false)
         end
     end
@@ -289,12 +311,12 @@ local function apply_hover(b, k, from_row)
     for i = 1, upto do
         local bk = R.b[i]
         if old == nil or k == nil or bk == old or bk == k then
-            ctl[i]:SetAlpha((k == nil or bk == k) and 1 or DIM)
+            ctl[i]:SetAlpha(band_alpha(bk))
         end
     end
     for j = 1, poly_n do
         if old == nil or k == nil or j == old or j == k then
-            poly[j]:SetAlpha((k == nil or j == k) and 1 or DIM)
+            poly[j]:SetAlpha(band_alpha(j))
         end
     end
     if ST.open then
@@ -318,16 +340,16 @@ local function polygon_setup(b, model, pw, H)
         b.pres_poly_pool = BGMeter.Plot.pool.new(function() return P.polygon(b.presPlot) end, reset, "presence.polys")
         b.pres_seam_pool = BGMeter.Plot.pool.new(function()
             local r = P.polygon(b.presPlot)
-            if r.SetDrawLevel then r:SetDrawLevel(2) end
+            r:SetDrawLevel(2)
             return r
         end, reset, "presence.seams")
         b.pres_shade_pool = BGMeter.Plot.pool.new(function()
             local r = P.polygon(b.presPlot)
-            if r.SetDrawLevel then r:SetDrawLevel(3) end
+            r:SetDrawLevel(3)
             return r
         end, reset, "presence.shades")
         b.presCursorShape = P.polygon(b.presPlot)
-        if b.presCursorShape.SetDrawLevel then b.presCursorShape:SetDrawLevel(4) end
+        b.presCursorShape:SetDrawLevel(4)
     end
     local cs = b.presCursorShape
     cs:ClearAnchors()
@@ -345,14 +367,14 @@ local function polygon_setup(b, model, pw, H)
         c:SetDimensions(pw, H)
         c:SetSmoothingEnabled(false)
         if AREA.border then
-            if POLYGON_BORDER_DIRECTION_IN then c:SetBorderDirection(POLYGON_BORDER_DIRECTION_IN) end
+            c:SetBorderDirection(POLYGON_BORDER_DIRECTION_IN)
             c:SetBorderThickness(1, 1, 0)
             c:SetBorderColor(0, 0, 0, 0.85)
         else
             c:SetBorderThickness(0, 0, 0)
         end
         c:SetCenterColor(col_r[k], col_g[k], col_b[k], AREA.alpha)
-        c:SetAlpha((ST.hover and ST.hover ~= k) and DIM or 1)
+        c:SetAlpha(band_alpha(k))
         c:ClearPoints()
         c:SetHidden(false)
         poly[k] = c
@@ -620,7 +642,7 @@ function U.build_presence(b)
     b.presFrame = frame
     b.presFrameBg = P.rect(frame, { 0, 0, 0, 0.55 })
     b.presFrameBg:SetAnchorFill(frame)
-    b.presFrameBox = P.hairline_box(frame, { gold[1], gold[2], gold[3], 0.45 })
+    b.presFrameBox = P.hairline_box(frame, { gold[1], gold[2], gold[3], 0.45 }, true)
 
     local plot = ui.create_control(nil, frame, CT_CONTROL)
     plot:SetAnchor(TOPLEFT, frame, TOPLEFT, FRAME, FRAME)
@@ -634,16 +656,16 @@ function U.build_presence(b)
     b.pres_pool = Pool.new(function() return P.rect(plot, { 1, 1, 1, 1 }) end, reset, "presence.rects")
     b.pres_line_pool = Pool.new(function()
         local r = P.rect(plot, { 1, 1, 1, 1 })
-        if r.SetDrawLevel then r:SetDrawLevel(2) end
+        r:SetDrawLevel(2)
         return r
     end, reset, "presence.lines")
     b.pres_veil_pool = Pool.new(function()
         local r = P.rect(plot, VEIL)
-        if r.SetDrawLevel then r:SetDrawLevel(3) end
+        r:SetDrawLevel(3)
         return r
     end, reset, "presence.veils")
     b.presCursor = P.rect(plot, { 1, 1, 1, 0.45 })
-    if b.presCursor.SetDrawLevel then b.presCursor:SetDrawLevel(4) end
+    b.presCursor:SetDrawLevel(4)
     b.presCursor:SetHidden(true)
     b.presNames = {}
     b.presNameSeps = {}
@@ -1157,9 +1179,9 @@ function W.canvas_probe(arg)
     if not c then
         c = P.canvas(b.presPlot)
         if c then
-            if c.SetDrawLayer and DL_OVERLAY then c:SetDrawLayer(DL_OVERLAY) end
-            if c.SetDrawLevel then c:SetDrawLevel(3) end
-            if c.SetMouseEnabled then c:SetMouseEnabled(false) end
+            c:SetDrawLayer(DL_OVERLAY)
+            c:SetDrawLevel(3)
+            c:SetMouseEnabled(false)
             b.presCanvas = c
         end
     end

@@ -36,19 +36,12 @@ function Standing.tier_of(rank)
     return nil
 end
 
-local function safe(fn, ...)
-    if type(fn) ~= "function" then return nil end
-    local ok, a, b = pcall(fn, ...)
-    if not ok then return nil end
-    return a, b
-end
-
 local function read_mmr()
     local A = BGMeter.zenimax.api
     local C = BGMeter.zenimax.constants
     for _, act in ipairs({ C.LFG_ACTIVITY_BG_CHAMPION, C.LFG_ACTIVITY_BG_NON_CHAMPION, C.LFG_ACTIVITY_BG_LOW_LEVEL }) do
         if act ~= nil then
-            local mmr = safe(A.get_player_mmr, act)
+            local mmr = A.get_player_mmr(act)
             if mmr and mmr > 0 then return mmr end
         end
     end
@@ -58,12 +51,12 @@ end
 function Standing.read()
     local A = BGMeter.zenimax.api
     local C = BGMeter.zenimax.constants
-    local rank, score = safe(A.get_bg_leaderboard_local, C.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
+    local rank, score = A.get_bg_leaderboard_local(C.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
     return {
         rank    = rank or 0,
         score   = score or 0,
         mmr     = read_mmr(),
-        impacts = safe(A.does_bg_impact_mmr) and true or false,
+        impacts = A.does_bg_impact_mmr() and true or false,
     }
 end
 
@@ -86,25 +79,39 @@ end
 function Standing.celebrate(rank)
     if not (CENTER_SCREEN_ANNOUNCE and CSA_CATEGORY_LARGE_TEXT) then return end
     local sound = BGMeter.Prefs and BGMeter.Prefs.get("sounds") and SOUNDS and SOUNDS.ACHIEVEMENT_AWARDED or nil
-    local ok, mp = pcall(function()
-        return CENTER_SCREEN_ANNOUNCE:CreateMessageParams(CSA_CATEGORY_LARGE_TEXT, sound)
-    end)
-    if not ok or not mp then return end
-    if CENTER_SCREEN_ANNOUNCE_TYPE_SYSTEM_BROADCAST and mp.SetCSAType then
-        mp:SetCSAType(CENTER_SCREEN_ANNOUNCE_TYPE_SYSTEM_BROADCAST)
-    end
+    local mp = CENTER_SCREEN_ANNOUNCE:CreateMessageParams(CSA_CATEGORY_LARGE_TEXT, sound)
+    mp:SetCSAType(CENTER_SCREEN_ANNOUNCE_TYPE_SYSTEM_BROADCAST)
     mp:SetText("|cF2CC59TOP 100|r", string.format("competitive leaderboard  ·  rank #%d", rank))
-    pcall(function() CENTER_SCREEN_ANNOUNCE:AddMessageWithParams(mp) end)
+    CENTER_SCREEN_ANNOUNCE:AddMessageWithParams(mp)
+end
+
+local function period_end()
+    local A = BGMeter.zenimax.api
+    local left = A.get_bg_leaderboard_schedule(BGMeter.zenimax.constants.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
+    local now = A.get_timestamp()
+    if not (left and left > 0 and now) then return nil end
+    return math.floor((now + left) / PERIOD_GRAIN_S + 0.5) * PERIOD_GRAIN_S, now
+end
+
+local function settle(match, cur)
+    local st = match.standing
+    if type(st) ~= "table" or not st.base then return false end
+    if cur.rank == 0 and cur.score == 0 then return false end
+    local ends = period_end()
+    if st.e and ends and math.abs(ends - st.e) > PERIOD_GRAIN_S then return false end
+    if cur.score < st.prevScore then st.prevRank, st.prevScore = 0, 0 end
+    st.rank, st.score, st.mmr = cur.rank, cur.score, cur.mmr
+    st.rankDelta  = (st.prevRank > 0 and st.rank > 0) and (st.prevRank - st.rank) or 0
+    st.scoreDelta = (st.prevScore > 0) and (st.score - st.prevScore) or 0
+    st.improved   = st.rankDelta > 0 or (st.rankDelta == 0 and st.scoreDelta > 0)
+    return true
 end
 
 local function note_period(cur)
     local sv = BGMeter.zenimax.savedvars.get()
     if not sv or cur.rank <= 0 then return end
-    local A = BGMeter.zenimax.api
-    local left = safe(A.get_bg_leaderboard_schedule, BGMeter.zenimax.constants.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
-    local now = safe(A.get_timestamp)
-    if not (left and left > 0 and now) then return end
-    local ends = math.floor((now + left) / PERIOD_GRAIN_S + 0.5) * PERIOD_GRAIN_S
+    local ends, now = period_end()
+    if not ends then return end
     local list = sv.standingPeriods
     if type(list) ~= "table" then
         list = {}
@@ -149,8 +156,7 @@ function Standing.apply()
     local cur = diff_and_store(Standing.read())
     note_period(cur)
     local match = pending or BGMeter.History.most_recent()
-    if match then
-        match.standing = cur
+    if match and settle(match, cur) then
         BGMeter.Records.note_rank(match, cur.rank)
         if match.records and match.records.rank then BGMeter.Sound.play("pb") end
     end
@@ -168,7 +174,7 @@ function Standing.apply()
         end
     end
     if a then
-        if safe(BGMeter.zenimax.api.is_active_bg) then deferred = a else announce(a) end
+        if BGMeter.zenimax.api.is_active_bg() then deferred = a else announce(a) end
     end
 
     BGMeter.Log.debug("standing: rank=%d (Δ%d) score=%d (Δ%d)",
@@ -186,8 +192,20 @@ end
 function Standing.request(match)
     local A = BGMeter.zenimax.api
     local C = BGMeter.zenimax.constants
+    if not (type(match.standing) == "table" and match.standing.base) then
+        local sv = BGMeter.zenimax.savedvars.get()
+        local last = (sv and sv.standing) or {}
+        local rank, score = last.rank or 0, last.score or 0
+        match.standing = {
+            base = true, e = period_end(),
+            rank = rank, prevRank = rank, rankDelta = 0,
+            score = score, prevScore = score, scoreDelta = 0,
+            improved = false, mmr = read_mmr(),
+            impacts = A.does_bg_impact_mmr() and true or false,
+        }
+    end
     pending = match
-    local ready = safe(A.query_bg_leaderboard, C.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
+    local ready = A.query_bg_leaderboard(C.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
     if ready == C.LEADERBOARD_DATA_READY then
         Standing.apply()
     end

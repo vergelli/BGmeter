@@ -9,8 +9,7 @@ local function cmd_dump()
     local Log = BGMeter.Log
     local F   = BGMeter.Format
 
-    local ok, apiVer = pcall(A.get_api_version)
-    if not ok then apiVer = "?" end
+    local apiVer = A.get_api_version()
     Log.say("API %s  ·  BG active=%s  state=%s",
         tostring(apiVer), tostring(A.is_active_bg and A.is_active_bg() or "?"),
         tostring(A.get_bg_state and A.get_bg_state() or "?"))
@@ -41,9 +40,7 @@ local function cmd_dump()
         F.commas(A.get_unit_xp() or 0), F.commas(A.get_unit_xp_max() or 0),
         F.commas(A.get_cp_earned() or 0))
 
-    if A.query_bg_leaderboard then
-        pcall(A.query_bg_leaderboard, BGMeter.zenimax.constants.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
-    end
+    A.query_bg_leaderboard(BGMeter.zenimax.constants.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
     local st = BGMeter.Standing.read()
     Log.say("standing: rank=%s  score=%s  mmr=%s  impactsMMR=%s",
         st.rank > 0 and ("#" .. st.rank) or "unranked",
@@ -236,34 +233,27 @@ local function cmd_report()
         if select("#", ...) > 0 then lines[#lines + 1] = string.format(fmt, ...)
         else lines[#lines + 1] = fmt end
     end
-    local function safe(fn, ...)
-        if type(fn) ~= "function" then return nil end
-        local ok, a = pcall(fn, ...)
-        if not ok then return nil end
-        return a
-    end
-
     add("BGmeter diagnostic report -- v%s", K.VERSION)
-    add("api=%s  world=%s", tostring(safe(A.get_api_version)), tostring(safe(GetWorldName)))
-    local round = safe(A.get_bg_round_index)
+    add("api=%s  world=%s", tostring(A.get_api_version()), tostring(GetWorldName()))
+    local round = A.get_bg_round_index()
     add("bg: active=%s  state=%s  round=%s  numRounds=%s",
-        tostring(safe(A.is_active_bg)), tostring(safe(A.get_bg_state)),
-        tostring(round), tostring(safe(A.get_num_rounds, safe(A.get_bg_id))))
+        tostring(A.is_active_bg()), tostring(A.get_bg_state()),
+        tostring(round), tostring(A.get_num_rounds((A.get_bg_id()))))
     add("")
 
     add("--- live medal probe (local player) ---")
     round = round or 1
-    local nEntries = safe(A.get_num_entries, round) or 0
-    local localIdx = safe(A.get_local_entry_index, round)
+    local nEntries = A.get_num_entries(round) or 0
+    local localIdx = A.get_local_entry_index(round)
     add("scoreboard entries=%d  localIndex=%s", nEntries, tostring(localIdx))
     if localIdx and localIdx > 0 and localIdx <= nEntries then
-        safe(A.gen_cumulative_medals, localIdx, round)
+        A.gen_cumulative_medals(localIdx, round)
         local last, found = nil, 0
         for _ = 1, 32 do
-            local id = safe(A.get_next_cumulative_medal, last)
+            local id = A.get_next_cumulative_medal(last)
             if not id then break end
             found = found + 1
-            local n = safe(A.get_cumulative_medal_count, id) or 1
+            local n = A.get_cumulative_medal_count(id) or 1
             local info = BGMeter.Icons.medal_info(id)
             add("  cumulative: id=%d x%d  %s", id, n, info and info.name or "?")
             last = id
@@ -271,7 +261,7 @@ local function cmd_report()
         add("  cumulative path found: %d", found)
         last, found = nil, 0
         for _ = 1, 32 do
-            local id = safe(A.get_next_entry_medal, localIdx, round, last)
+            local id = A.get_next_entry_medal(localIdx, round, last)
             if not id then break end
             found = found + 1
             add("  per-round: id=%d", id)
@@ -285,16 +275,16 @@ local function cmd_report()
 
     local CZ = BGMeter.zenimax.constants
     add("--- objectives probe (live) ---")
-    local nObj = safe(A.get_num_objectives) or 0
+    local nObj = A.get_num_objectives() or 0
     add("numObjectives=%d", nObj)
     for i = 1, nObj do
-        local ok, keepId, objectiveId, ctx = pcall(A.get_objective_ids, i)
-        if ok and keepId and safe(A.is_bg_objective, keepId, objectiveId, ctx) then
-            local otype = safe(A.get_objective_type, keepId, objectiveId, ctx)
-            local name  = safe(A.get_objective_info, keepId, objectiveId, ctx)
-            local desig = safe(A.get_objective_designation, keepId, objectiveId, ctx)
-            local st    = safe(A.get_objective_control_state, keepId, objectiveId, ctx)
-            local owner = safe(A.get_capture_area_owner, keepId, objectiveId, ctx)
+        local keepId, objectiveId, ctx = A.get_objective_ids(i)
+        if keepId and A.is_bg_objective(keepId, objectiveId, ctx) then
+            local otype = A.get_objective_type(keepId, objectiveId, ctx)
+            local name  = A.get_objective_info(keepId, objectiveId, ctx)
+            local desig = A.get_objective_designation(keepId, objectiveId, ctx)
+            local st    = A.get_objective_control_state(keepId, objectiveId, ctx)
+            local owner = A.get_capture_area_owner(keepId, objectiveId, ctx)
             add("  [%s] %s  type=%s st=%s own=%s ids=%s:%s",
                 tostring(desig ~= nil and CZ.OBJ_LETTER[desig] or "?"), tostring(name),
                 tostring(otype), tostring(CZ.OBJ_STATE_LABEL[st] or st),
@@ -390,6 +380,10 @@ local function cmd_report()
         add("")
     end
 
+    local failures = BGMeter.zenimax.events.failures()
+    add("--- errors (%d kinds, each said once in chat) ---", #failures)
+    for _, l in ipairs(failures) do lines[#lines + 1] = l end
+    add("")
     add("--- log tail (%d lines, [d]=debug [s]=say [e]=error) ---", #BGMeter.Log.lines())
     for _, l in ipairs(BGMeter.Log.lines()) do
         lines[#lines + 1] = l
@@ -546,7 +540,9 @@ local function on_addon_loaded()
     BGMeter.Ledger.stamp_balance()
     do
         local data = BGMeter.zenimax.savedvars.get()
-        for _, m in ipairs((data and data.matches) or {}) do pcall(BGMeter.Match.pack_timeline, m) end
+        for _, m in ipairs((data and data.matches) or {}) do
+            BGMeter.zenimax.events.protect("pack.stored", BGMeter.Match.pack_timeline, m)
+        end
     end
 
     if K.dev_tools() and BGMeter.Diag then BGMeter.Diag.install() end

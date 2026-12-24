@@ -23,13 +23,6 @@ local stats = nil
 local host = nil
 local split_currency_row
 
-local function safe(fn, ...)
-    if type(fn) ~= "function" then return nil end
-    local ok, a, b = pcall(fn, ...)
-    if not ok then return nil end
-    return a, b
-end
-
 local function clean(s)
     if not s or s == "" then return nil end
     return (tostring(s):gsub("%^.*$", ""))
@@ -41,7 +34,7 @@ local TIERS = BGMeter.Standing.TIERS
 Panel.TIERS = TIERS
 Panel.TROPHY_METAL, Panel.TROPHY_GLASS = TROPHY_METAL, TROPHY_GLASS
 local LEADERBOARD_ICON = "EsoUI/Art/Journal/journal_tabIcon_leaderboard_up.dds"
-local VERTS = { VERTEX_POINTS_TOPLEFT or 1, VERTEX_POINTS_TOPRIGHT or 2, VERTEX_POINTS_BOTTOMLEFT or 4, VERTEX_POINTS_BOTTOMRIGHT or 8 }
+local VERTS = { VERTEX_POINTS_TOPLEFT, VERTEX_POINTS_TOPRIGHT, VERTEX_POINTS_BOTTOMLEFT, VERTEX_POINTS_BOTTOMRIGHT }
 local WHITE = { 1, 1, 1 }
 
 local function paint(ic, r, g, b)
@@ -86,8 +79,7 @@ local SWEEP_WIDTH = 0.14
 local SWEEP_FRAMES = 24
 
 local function fx_now()
-    if GetGameTimeMilliseconds then return GetGameTimeMilliseconds() end
-    return os.clock() * 1000
+    return GetGameTimeMilliseconds()
 end
 
 local function trophy_tier(rank)
@@ -138,7 +130,7 @@ local function glint_set(ic, u, side)
     local s = math.sin(math.pi * u)
     ic:SetAlpha(s)
     ic:SetScale(0.5 + 0.7 * s)
-    if ic.SetTextureRotation then ic:SetTextureRotation(u * math.pi * 0.5 * side) end
+    ic:SetTextureRotation(u * math.pi * 0.5 * side)
     ic:SetHidden(false)
 end
 
@@ -226,12 +218,12 @@ local function ensure_fx_controls(st)
     st.glow = P.icon(st.c, "bgmeter/assets/glow.dds")
     st.glow:SetAnchor(CENTER, st.icon, CENTER, 0, 0)
     st.glow:SetDimensions(64, 64)
-    if st.glow.SetBlendMode then st.glow:SetBlendMode(TEX_BLEND_MODE_ADD) end
-    if st.glow.SetDrawLevel then st.glow:SetDrawLevel(1) end
+    st.glow:SetBlendMode(TEX_BLEND_MODE_ADD)
+    st.glow:SetDrawLevel(1)
     st.glass = P.icon(st.c, TROPHY_GLASS)
     st.glass:SetAnchorFill(st.icon)
-    if st.glass.SetDrawLevel then st.glass:SetDrawLevel(1) end
-    if st.icon.SetDrawLevel then st.icon:SetDrawLevel(5) end
+    st.glass:SetDrawLevel(1)
+    st.icon:SetDrawLevel(5)
     st.sheen = BGMeter.UI.cupfx.sheen(st.c, st.icon, TROPHY_METAL, 6)
     st.rig = BGMeter.UI.cupfx.rig(st.c, st.icon, 6, 2)
     st.glint1 = P.icon(st.c, GLINT)
@@ -241,8 +233,8 @@ local function ensure_fx_controls(st)
     st.glint2:SetDimensions(10, 10)
     st.glint2:SetAnchor(CENTER, st.icon, BOTTOMLEFT, 9, -9)
     for _, ic in ipairs({ st.glint1, st.glint2 }) do
-        if ic.SetBlendMode then ic:SetBlendMode(TEX_BLEND_MODE_ADD) end
-        if ic.SetDrawLevel then ic:SetDrawLevel(6) end
+        ic:SetBlendMode(TEX_BLEND_MODE_ADD)
+        ic:SetDrawLevel(6)
         ic:SetHidden(true)
     end
 end
@@ -325,16 +317,16 @@ function Panel.stats() return stats end
 local function refresh_ava()
     local A = BGMeter.zenimax.api
     local st = stats.ava
-    local rank = safe(A.get_ava_rank)
+    local rank = A.get_ava_rank()
     if not (rank and rank > 0) then st.c:SetHidden(true) return end
     st.c:SetHidden(false)
-    local gender = safe(A.get_gender) or 1
-    local pts = safe(A.get_ava_rank_points) or 0
-    local base = safe(A.get_ava_points_needed, rank) or 0
-    local nextNeed = safe(A.get_ava_points_needed, rank + 1)
+    local gender = A.get_gender() or 1
+    local pts = A.get_ava_rank_points() or 0
+    local base = A.get_ava_points_needed(rank) or 0
+    local nextNeed = A.get_ava_points_needed(rank + 1)
     if same(st, rank, gender, pts, base, nextNeed) then return end
-    local rname = clean(safe(A.get_ava_rank_name, gender, rank)) or "?"
-    if st.icon then st.icon:SetTexture(safe(A.get_ava_rank_icon, rank) or "") end
+    local rname = clean(A.get_ava_rank_name(gender, rank)) or "?"
+    if st.icon then st.icon:SetTexture(A.get_ava_rank_icon(rank) or "") end
     set_text(st.label, string.format("%s  %d", rname, rank))
     if nextNeed and nextNeed > pts then
         st.tip = string.format("Alliance War rank %d\n%s AP to the next rank", rank, F.commas(nextNeed - pts))
@@ -362,7 +354,7 @@ local function refresh_vet()
     if not (snap and snap.rank) then st.c:SetHidden(true) return end
     st.c:SetHidden(false)
     if st.icon then
-        st.icon:SetTexture(safe(A.get_veterancy_rank_icon, snap.iconRank or snap.rank, snap.seasonId)
+        st.icon:SetTexture(A.get_veterancy_rank_icon(snap.iconRank or snap.rank, snap.seasonId)
             or snap.rankIcon or "")
     end
     local laps = snap.laps or 0
@@ -405,7 +397,7 @@ local function refresh_standing()
     if demo then standing = { rank = demo, score = 123456 } end
     st.c:SetHidden(false)
     if st.link then st.link:SetHidden(false) end
-    if same(st, standing and standing.rank or 0, standing and standing.score or 0, demo or 0, Prefs.get("animate") and 1 or 0, (showcase_size())) then
+    if same(st, standing and standing.rank or 0, standing and standing.score or 0, demo or 0, Prefs.get("animate") and 1 or 0, showcase_size()) then
         if st.tier and not FX.on and Prefs.get("animate") then fx_start(st.tier, st.rankNum, st.stage or st) end
         return
     end
@@ -501,9 +493,9 @@ local function refresh_currencies()
     local C = BGMeter.zenimax.constants
     local st = stats.ap
     st.c:SetHidden(false)
-    local ap = safe(A.get_alliance_points) or 0
+    local ap = A.get_alliance_points() or 0
     if not same(st, ap) then
-        if st.icon then st.icon:SetTexture(safe(A.get_currency_icon, C.CURT_ALLIANCE_POINTS) or "") end
+        if st.icon then st.icon:SetTexture(A.get_currency_icon(C.CURT_ALLIANCE_POINTS) or "") end
         set_text(st.label, F.commas(ap))
         st.tip = "Alliance Points"
     end
@@ -518,9 +510,9 @@ local function refresh_currencies()
     st = stats.telvar
     if TELVAR then
         st.c:SetHidden(false)
-        local tv = safe(A.get_currency, TELVAR, C.CURRENCY_LOCATION_CHARACTER) or 0
+        local tv = A.get_currency(TELVAR, C.CURRENCY_LOCATION_CHARACTER) or 0
         if not same(st, tv) then
-            if st.icon then st.icon:SetTexture(safe(A.get_currency_icon, TELVAR) or "") end
+            if st.icon then st.icon:SetTexture(A.get_currency_icon(TELVAR) or "") end
             set_text(st.label, split and F.abbrev(tv) or F.commas(tv))
             st.tip = "Tel Var Stones\n" .. F.commas(tv)
         end
@@ -531,11 +523,11 @@ local function refresh_currencies()
     st = stats.jerall
     if JM then
         st.c:SetHidden(false)
-        local jm = safe(A.get_currency, JM, C.CURRENCY_LOCATION_CHARACTER) or 0
+        local jm = A.get_currency(JM, C.CURRENCY_LOCATION_CHARACTER) or 0
         if not same(st, jm) then
-            if st.icon then st.icon:SetTexture(safe(A.get_currency_icon, JM) or "") end
+            if st.icon then st.icon:SetTexture(A.get_currency_icon(JM) or "") end
             set_text(st.label, split and F.abbrev(jm) or F.commas(jm))
-            local nm = safe(A.get_currency_name, JM, false, false)
+            local nm = A.get_currency_name(JM, false, false)
             st.tip = ((nm and nm ~= "") and nm or "Jerall Marks") .. "\n" .. F.commas(jm)
         end
     else
@@ -725,7 +717,7 @@ function Panel.build(pw, opts)
     end
     for _, key in ipairs({ "ap", "telvar", "jerall" }) do
         local lbl = stats[key].label
-        if lbl.SetFont then lbl:SetFont(S.FONT.row) end
+        lbl:SetFont(S.FONT.row)
     end
     return stats
 end
