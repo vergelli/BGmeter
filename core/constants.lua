@@ -67,6 +67,19 @@ K.PRESENCE = {
     tone_step   = 0.30,
 }
 
+K.SORT_ICON = {
+    art       = "bgmeter/assets/sort/",
+    glow      = { 0.345, 0.784, 0.329 },
+    glow_over = 0.85,
+    glow_down = 1.0,
+    rest      = 0.76,
+    lit       = 1.0,
+    pressed   = 0.67,
+    sink      = 1,
+    fade_in_ms  = 110,
+    fade_out_ms = 180,
+}
+
 K.TEAM_ART = {
     fire  = "orange",
     pit   = "green",

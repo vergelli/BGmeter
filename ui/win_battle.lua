@@ -24,19 +24,17 @@ local Prefs = BGMeter.Prefs
 local Faces = BGMeter.Faces
 
 local COLS = {
-    { key = "damage",  label = "DMG",  w = 56, priority = 100, words = "Damage dealt", icon = "esoui/art/icons/progression_tabicon_2handed" },
-    { key = "healing", label = "HEAL", w = 50, priority = 90,  words = "Healing done", icon = "esoui/art/icons/progression_tabicon_healinglight" },
-    { key = "taken",   label = "TKN",  w = 56, priority = 82,  words = "Damage taken", icon = "esoui/art/icons/progression_tabicon_avadefender" },
-    { key = "kills",   label = "K",    w = 36, priority = 95,  words = "Kills",        icon = "esoui/art/treeicons/tutorial_idexicon_combat" },
-    { key = "deaths",  label = "D",    w = 36, priority = 95,  words = "Deaths",       icon = "esoui/art/treeicons/tutorial_idexicon_death" },
-    { key = "assists", label = "A",    w = 36, priority = 80,  words = "Assists",      icon = "esoui/art/icons/progression_tabicon_avaleadership" },
+    { key = "damage",  label = "DMG",  w = 56, priority = 100, words = "Damage dealt", icon = "damage" },
+    { key = "healing", label = "HEAL", w = 50, priority = 90,  words = "Healing done", icon = "healing" },
+    { key = "taken",   label = "TKN",  w = 56, priority = 82,  words = "Damage taken", icon = "taken" },
+    { key = "kills",   label = "K",    w = 36, priority = 95,  words = "Kills",        icon = "kills" },
+    { key = "deaths",  label = "D",    w = 36, priority = 95,  words = "Deaths",       icon = "deaths" },
+    { key = "assists", label = "A",    w = 36, priority = 80,  words = "Assists",      icon = "assists" },
     { key = "caps",    label = "CAP",  w = 40, priority = 85,  flag = true },
-    { key = "score",   label = "PTS",  w = 50, priority = 100, words = "Medal score",  icon = "esoui/art/journal/journal_tabicon_leaderboard" },
+    { key = "score",   label = "PTS",  w = 50, priority = 100, words = "Medal score",  icon = "score" },
 }
-local FLAG_ICONS = {
-    caps    = "EsoUI/Art/MapPins/battlegrounds_capturePoint_pin_neutral.dds",
-    carried = "esoui/art/icons/mapkey/mapkey_bg_murderball.dds",
-}
+local FLAG_ICONS = { caps = "caps", carried = "carried" }
+local SORT = K.SORT_ICON
 local HEADER_ICON = 26
 local ROWS_TOP = 32
 local Grid = BGMeter.UI.Grid
@@ -63,13 +61,37 @@ local INDEX_X, ICON_X, NAME_X = 6, 24, 50
 local BAR_X, BAR_RIGHT = 50, 6
 local GRID_TOP = 28
 
-local function tint(icon, color)
-    icon:SetColor(color[1], color[2], color[3], 1)
+local function header_art(h, name)
+    h.art = SORT.art .. name .. ".dds"
+    h.icon:SetTexture(h.art)
+    h.glow:SetTexture(SORT.art .. name .. "_glow.dds")
 end
 
-local function header_art(h, up, over, down)
-    h.up, h.over, h.down = up, over or up, down or up
-    h.icon:SetTexture(up)
+local function glow_set(h, a)
+    local g = SORT.glow
+    h.glow_a = a
+    h.glow:SetColor(g[1], g[2], g[3], a)
+    h.glow:SetHidden(a <= 0)
+end
+
+local function glow_to(h, target, ms)
+    h.glow_gen = (h.glow_gen or 0) + 1
+    local gen, from = h.glow_gen, h.glow_a or 0
+    if ms <= 0 or from == target then return glow_set(h, target) end
+    h.glow:SetHidden(false)
+    BGMeter.Anim.value(from, target, ms, function(a)
+        if h.glow_gen == gen then glow_set(h, a) end
+    end)
+end
+
+local function header_state(h, state)
+    local shade = (state == "down" and SORT.pressed) or ((state == "over" or h.active) and SORT.lit) or SORT.rest
+    h.icon:ClearAnchors()
+    h.icon:SetAnchor(TOPRIGHT, h, TOPRIGHT, 0, state == "down" and SORT.sink or 0)
+    h.icon:SetColor(shade, shade, shade, 1)
+    if state == "down" then glow_to(h, SORT.glow_down, 0)
+    elseif state == "over" then glow_to(h, SORT.glow_over, SORT.fade_in_ms)
+    else glow_to(h, 0, SORT.fade_out_ms) end
 end
 
 local function make_header(b, col)
@@ -82,29 +104,33 @@ local function make_header(b, col)
     h.label:SetAnchor(TOPRIGHT, h, TOPRIGHT, 0, 0)
     h.label:SetDimensions(col.w, 16)
     h.label:SetHorizontalAlignment(TEXT_ALIGN_RIGHT)
+    h.glow = P.icon(h)
+    h.glow:SetDrawLevel(0)
+    h.glow:SetHidden(true)
     h.icon = P.icon(h)
+    h.icon:SetDrawLevel(1)
     h.icon:SetDimensions(HEADER_ICON, HEADER_ICON)
     h.icon:SetAnchor(TOPRIGHT, h, TOPRIGHT, 0, 0)
     h.icon:SetHidden(true)
+    h.glow:SetAnchorFill(h.icon)
     h.arrow = P.icon(h)
     h.arrow:SetDimensions(10, 10)
-    h.arrow:SetAnchor(RIGHT, h.icon, LEFT, -1, 0)
+    h.arrow:SetAnchor(TOPRIGHT, h, TOPRIGHT, -(HEADER_ICON + 1), (HEADER_ICON - 10) / 2)
     h.arrow:SetHidden(true)
-    h.tint = K.COLOR.text_dim
     h:SetHandler("OnMouseEnter", function()
-        if h.over and not h.icon:IsHidden() then h.icon:SetTexture(h.over); tint(h.icon, K.COLOR.text) end
+        if h.art and not h.icon:IsHidden() then header_state(h, "over") end
         local t = W.tips[h]
         if t and t ~= "" and U.card_show then U.card_show(h, BOTTOM, t) end
     end)
     h:SetHandler("OnMouseExit", function()
-        if h.up then h.icon:SetTexture(h.up); tint(h.icon, h.tint) end
+        if h.art then header_state(h, "rest") end
         if U.card_hide then U.card_hide() end
     end)
     h:SetHandler("OnMouseDown", function()
-        if h.down and not h.icon:IsHidden() then h.icon:SetTexture(h.down) end
+        if h.art and not h.icon:IsHidden() then header_state(h, "down") end
     end)
     h:SetHandler("OnMouseUp", function(_, _, upInside)
-        if h.up then h.icon:SetTexture(h.up) end
+        if h.art then header_state(h, "rest") end
         if upInside then W.sort_by(col.key == "caps" and (W.flagcol_key or "caps") or col.key) end
     end)
     return h
@@ -137,7 +163,7 @@ local function build_battle(win)
     for _, col in ipairs(COLS) do
         local h = make_header(b, col)
         h:SetHidden(true)
-        if col.icon then header_art(h, col.icon .. "_up.dds", col.icon .. "_over.dds", col.icon .. "_down.dds") end
+        if col.icon then header_art(h, col.icon) end
         if col.words then
             W.tips[h] = col.words .. "  ·  " .. col.label
         end
@@ -594,18 +620,18 @@ function SEC.battle(m, animate)
         local base = (ckey == "name") and (grouped and "PLAYER  ·  by team" or "PLAYER") or (col and col.label or ckey)
         if ckey == "caps" then base = flabel end
         local active = (ckey == "caps" and key == fkey) or ckey == key
-        if col and icons and h.up then
+        if col and icons and h.art then
             h.label:SetHidden(true)
             h.icon:SetHidden(false)
-            h.tint = active and K.COLOR.text or K.COLOR.text_dim
-            h.icon:SetTexture(h.up)
-            tint(h.icon, h.tint)
+            h.active = active
+            header_state(h, "rest")
             h.arrow:SetTexture(arrow)
             h.arrow:SetHidden(not active)
         else
             local lbl = h
             if col then
                 h.icon:SetHidden(true)
+                glow_to(h, 0, 0)
                 h.arrow:SetHidden(true)
                 h.label:SetHidden(false)
                 lbl = h.label
