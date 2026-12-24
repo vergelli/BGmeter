@@ -15,6 +15,19 @@ Drawer.__index = Drawer
 
 local DRAWER_W = 236
 local MEDAL = 48
+local TAB_ART = "bgmeter/assets/tabs/"
+local TI = K.SORT_ICON
+
+local function tab_state(tab, state)
+    tab.state = state
+    local lit = tab.open or state ~= "rest"
+    local shade = (state == "down") and TI.pressed or (lit and TI.lit or TI.rest)
+    tab.icon:SetColor(shade, shade, shade, 1)
+    tab.icon:ClearAnchors()
+    tab.icon:SetAnchor(CENTER, tab.root, CENTER, 0, (state == "down") and TI.sink or 0)
+    local g = TI.glow
+    tab.glow:SetColor(g[1], g[2], g[3], (state == "down") and TI.glow_down or (lit and TI.glow_over or 0))
+end
 local MEDAL_Y0 = 46 + 34
 local MEDAL_STEP = 56
 local HEAD_H = 46
@@ -265,9 +278,14 @@ function Drawer:apply_open(open, silent)
         end
     end
     self.drawer.root:SetHidden(not open)
-    local tex = open and (self.spec.icon_down or self.spec.icon) or self.spec.icon
-    self.tab.icon:SetNormalTexture(tex)
-    self.tab.icon._tex_normal = tex
+    if self.tab.glow then
+        self.tab.open = open and true or false
+        tab_state(self.tab, self.tab.state or "rest")
+    else
+        local tex = open and (self.spec.icon_down or self.spec.icon) or self.spec.icon
+        self.tab.icon:SetNormalTexture(tex)
+        self.tab.icon._tex_normal = tex
+    end
     sv_menu()[self.key .. "_open"] = open and true or false
     if open then
         self.offset = 0
@@ -332,20 +350,44 @@ function Drawer:init(pw)
     end
     tab.root:SetMouseEnabled(true)
     if tab.root.SetDrawLevel then tab.root:SetDrawLevel(10) end
-    tab.icon = P.button(tab.root, spec.icon, spec.icon_down, spec.icon_over)
-    tab.icon:SetDimensions(MEDAL, MEDAL)
-    tab.icon:SetAnchor(CENTER, tab.root, CENTER, 0, 0)
-    tab.icon._tex_normal = spec.icon
-    tab.icon:SetHandler("OnClicked", function() self:toggle() end)
-    tab.icon:SetHandler("OnMouseEnter", function()
-        if U.card_show then U.card_show(tab.root, RIGHT, spec.title) end
-    end)
-    tab.icon:SetHandler("OnMouseExit", function()
-        if U.card_hide then U.card_hide() end
-    end)
-    tab.root:SetHandler("OnMouseUp", function(_, button, upInside)
-        if upInside and button == (MOUSE_BUTTON_INDEX_LEFT or 1) then self:toggle() end
-    end)
+    if spec.art then
+        local art = TAB_ART .. self.key
+        tab.glow = P.icon(tab.root, art .. "_glow.dds")
+        tab.glow:SetAnchorFill(tab.root)
+        tab.icon = P.icon(tab.root, art .. ".dds")
+        tab.icon:SetDimensions(MEDAL, MEDAL)
+        if tab.icon.SetDrawLevel then tab.icon:SetDrawLevel(1) end
+        tab.icon._tex_normal = art .. ".dds"
+        tab_state(tab, "rest")
+        tab.root:SetHandler("OnMouseEnter", function()
+            tab_state(tab, "over")
+            if U.card_show then U.card_show(tab.root, RIGHT, spec.title) end
+        end)
+        tab.root:SetHandler("OnMouseExit", function()
+            tab_state(tab, "rest")
+            if U.card_hide then U.card_hide() end
+        end)
+        tab.root:SetHandler("OnMouseDown", function() tab_state(tab, "down") end)
+        tab.root:SetHandler("OnMouseUp", function(_, button, upInside)
+            if upInside and button == (MOUSE_BUTTON_INDEX_LEFT or 1) then self:toggle() end
+            tab_state(tab, upInside and "over" or "rest")
+        end)
+    else
+        tab.icon = P.button(tab.root, spec.icon, spec.icon_down, spec.icon_over)
+        tab.icon:SetDimensions(MEDAL, MEDAL)
+        tab.icon:SetAnchor(CENTER, tab.root, CENTER, 0, 0)
+        tab.icon._tex_normal = spec.icon
+        tab.icon:SetHandler("OnClicked", function() self:toggle() end)
+        tab.icon:SetHandler("OnMouseEnter", function()
+            if U.card_show then U.card_show(tab.root, RIGHT, spec.title) end
+        end)
+        tab.icon:SetHandler("OnMouseExit", function()
+            if U.card_hide then U.card_hide() end
+        end)
+        tab.root:SetHandler("OnMouseUp", function(_, button, upInside)
+            if upInside and button == (MOUSE_BUTTON_INDEX_LEFT or 1) then self:toggle() end
+        end)
+    end
     self.tab = tab
 
     local drawer = { root = BGMeter.zenimax.ui.create_control(nil, pw, CT_CONTROL) }
@@ -388,7 +430,7 @@ function Drawer:init(pw)
     drawer.strip:SetAnchor(TOPRIGHT, d, TOPRIGHT, -6, 6)
     drawer.strip:SetHeight(3)
 
-    drawer.icon = P.icon(d, spec.icon)
+    drawer.icon = P.icon(d, spec.art and (TAB_ART .. self.key .. ".dds") or spec.icon)
     drawer.icon:SetDimensions(28, 28)
     drawer.icon:SetAnchor(TOPLEFT, d, TOPLEFT, PAD, 10)
     drawer.title = P.label(d, S.FONT.title, K.COLOR.text)
