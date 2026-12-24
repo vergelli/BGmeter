@@ -44,6 +44,21 @@ function Val.fail(name, detail)
     end
     local Log = BGMeter.Log
     if Log and Log.debug then Log.debug("validate %s: %s", tostring(name), tostring(detail)) end
+    local store = BGMeter.zenimax.savedvars
+    local sv = store and store.get()
+    if not sv then return end
+    local log = sv.devCaught
+    if type(log) ~= "table" then
+        log = { n = 0 }
+        sv.devCaught = log
+    end
+    local key = tostring(name) .. ": " .. tostring(detail):sub(1, 120)
+    if log[key] then
+        log[key] = log[key] + 1
+    elseif log.n < 60 then
+        log[key] = 1
+        log.n = log.n + 1
+    end
 end
 
 function Val.check(cond, name, detail)
@@ -160,21 +175,6 @@ end
 
 function Val.caught(where, detail)
     Val.fail("caught." .. where, detail)
-    local store = BGMeter.zenimax.savedvars
-    local sv = store and store.get()
-    if not sv then return end
-    local log = sv.devCaught
-    if type(log) ~= "table" then
-        log = { n = 0 }
-        sv.devCaught = log
-    end
-    local key = where .. ": " .. tostring(detail):sub(1, 120)
-    if log[key] then
-        log[key] = log[key] + 1
-    elseif log.n < 60 then
-        log[key] = 1
-        log.n = log.n + 1
-    end
 end
 
 function Val.count() return nfail end
