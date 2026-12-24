@@ -824,10 +824,8 @@ function M.init()
     if SCENE_MANAGER then
         local function handler(_, newState) M.on_scene_state(newState) end
         for _, name in ipairs({ "hud", "hudui" }) do
-            local ok, sc = pcall(function() return SCENE_MANAGER:GetScene(name) end)
-            if ok and sc and type(sc.RegisterCallback) == "function" then
-                pcall(function() sc:RegisterCallback("StateChange", handler) end)
-            end
+            local sc = SCENE_MANAGER:GetScene(name)
+            if sc then sc:RegisterCallback("StateChange", handler) end
         end
     end
     on_hud = (BGMeter.zenimax.scene and BGMeter.zenimax.scene.is_hud_scene()) and true or false
