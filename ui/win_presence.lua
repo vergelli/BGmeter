@@ -31,6 +31,12 @@ local AXIS_LABEL = { damage = "damage", kills = "kills", assists = "assists", he
 SEC.PRESENCE_BAR = BAR_H + 2
 
 local ST = { drawn = 0, total = 0, nrect = 0, steps = 0 }
+
+local function band_alpha(k)
+    local hover = ST.hover
+    if hover == nil then return K.ALPHA.presence_fill end
+    return hover == k and 1 or DIM
+end
 local ctl = {}
 local col_r, col_g, col_b = {}, {}, {}
 local tmp_color = { 0, 0, 0 }
@@ -100,7 +106,7 @@ local function place(b, i)
         r:SetAnchor(TOPLEFT, b.presPlot, TOPLEFT, x, lay.H - R.y1[i] + gap)
         r:SetDimensions(math.max(1, w), h - gap)
         r:SetColor(col_r[k], col_g[k], col_b[k], 1)
-        r:SetAlpha((ST.hover and ST.hover ~= k) and DIM or 1)
+        r:SetAlpha(band_alpha(k))
         r:SetHidden(false)
         ctl[i] = r
         return
@@ -289,12 +295,12 @@ local function apply_hover(b, k, from_row)
     for i = 1, upto do
         local bk = R.b[i]
         if old == nil or k == nil or bk == old or bk == k then
-            ctl[i]:SetAlpha((k == nil or bk == k) and 1 or DIM)
+            ctl[i]:SetAlpha(band_alpha(bk))
         end
     end
     for j = 1, poly_n do
         if old == nil or k == nil or j == old or j == k then
-            poly[j]:SetAlpha((k == nil or j == k) and 1 or DIM)
+            poly[j]:SetAlpha(band_alpha(j))
         end
     end
     if ST.open then
@@ -352,7 +358,7 @@ local function polygon_setup(b, model, pw, H)
             c:SetBorderThickness(0, 0, 0)
         end
         c:SetCenterColor(col_r[k], col_g[k], col_b[k], AREA.alpha)
-        c:SetAlpha((ST.hover and ST.hover ~= k) and DIM or 1)
+        c:SetAlpha(band_alpha(k))
         c:ClearPoints()
         c:SetHidden(false)
         poly[k] = c
