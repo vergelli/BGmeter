@@ -19,6 +19,7 @@
 - The MVP medal is platinum, to stand apart from the gold title medals: a winged star beside the title in Your Haul, a star with a ribbon in the scoreboard rows and in the footer.
 - Competitive Standing: the tier-up banner and the top 100 announcement no longer rise at the end of the match, inside the battleground, where they competed with everything else on screen. They wait until you are out, and rise a moment after the loading screen.
 - Scoreboard: the column headers wear icons drawn for the addon, carved in blue slate, in place of the game's. Under the mouse an icon lights from behind in green, and it sinks while pressed.
+- Share of the fight: the bands rest at half opacity, like the fills of the other charts of the report, so the chart no longer stands out above them. The band under the pointer lights up fully and the others dim, as before.
 
 ### Fixed
 - The points a ranked match earned stay on that match. They were worked out when the result arrived and then replaced by zero at the next reading of the leaderboard, such as opening the Registry, so the report showed the score with no gain; a reading after the weekly reset could even leave a large negative number on the last match. Each match now keeps the standing it started from, and a reading from another period is not taken as its result. Whether the match was rated is read once, as it ends, not again after leaving it.
