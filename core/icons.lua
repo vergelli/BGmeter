@@ -4,16 +4,9 @@ local BGMeter = BGMeter
 
 local Icons = {}
 
-local function safe(fn, ...)
-    if type(fn) ~= "function" then return nil end
-    local ok, v = pcall(fn, ...)
-    if not ok then BGMeter.Validate.caught("icons", v) return nil end
-    return v
-end
-
 function Icons.class(classId)
     if not classId or classId == 0 then return nil end
-    return safe(GetClassIcon, classId)
+    return (ZO_GetClassIcon(classId))
 end
 
 Icons.ROLE = {
@@ -30,7 +23,7 @@ Icons.CP  = "EsoUI/Art/Champion/champion_icon_32.dds"
 
 function Icons.ap()
     local C = BGMeter.zenimax.constants
-    return safe(BGMeter.zenimax.api.get_currency_icon, C.CURT_ALLIANCE_POINTS)
+    return (BGMeter.zenimax.api.get_currency_icon(C.CURT_ALLIANCE_POINTS))
 end
 
 function Icons.medal(medalId)
