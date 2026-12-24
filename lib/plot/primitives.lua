@@ -73,25 +73,37 @@ function P.frame_thin(parent, name)
     return c
 end
 
-function P.hairline_box(parent, color)
+function P.pixel()
+    return 1 / BGMeter.zenimax.api.get_ui_scale()
+end
+
+function P.hairline(parent, color)
+    local c = P.rect(parent, color)
+    c:SetPixelRoundingEnabled(true)
+    return c
+end
+
+function P.hairline_box(parent, color, crisp)
     local box = {}
     local col = color or { 1, 1, 1, 0.16 }
-    local top = P.rect(parent, col)
+    local line = crisp and P.hairline or P.rect
+    local thick = crisp and P.pixel() or 1
+    local top = line(parent, col)
     top:SetAnchor(TOPLEFT, parent, TOPLEFT, 0, 0)
     top:SetAnchor(TOPRIGHT, parent, TOPRIGHT, 0, 0)
-    top:SetHeight(1)
-    local bottom = P.rect(parent, col)
+    top:SetHeight(thick)
+    local bottom = line(parent, col)
     bottom:SetAnchor(BOTTOMLEFT, parent, BOTTOMLEFT, 0, 0)
     bottom:SetAnchor(BOTTOMRIGHT, parent, BOTTOMRIGHT, 0, 0)
-    bottom:SetHeight(1)
-    local left = P.rect(parent, col)
+    bottom:SetHeight(thick)
+    local left = line(parent, col)
     left:SetAnchor(TOPLEFT, parent, TOPLEFT, 0, 0)
     left:SetAnchor(BOTTOMLEFT, parent, BOTTOMLEFT, 0, 0)
-    left:SetWidth(1)
-    local right = P.rect(parent, col)
+    left:SetWidth(thick)
+    local right = line(parent, col)
     right:SetAnchor(TOPRIGHT, parent, TOPRIGHT, 0, 0)
     right:SetAnchor(BOTTOMRIGHT, parent, BOTTOMRIGHT, 0, 0)
-    right:SetWidth(1)
+    right:SetWidth(thick)
     box.top, box.bottom, box.left, box.right = top, bottom, left, right
     return box
 end

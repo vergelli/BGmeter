@@ -78,6 +78,7 @@ local function release(b)
     if b.presCanvas then b.presCanvas:SetHidden(true) end
     for i = 1, #b.presNames do b.presNames[i].hit:SetHidden(true) end
     for i = 1, #b.presNameSeps do b.presNameSeps[i]:SetHidden(true) end
+    if b.presNameRule then b.presNameRule:SetHidden(true) end
     b.presCursor:SetHidden(true)
     if b.presCursorShape then b.presCursorShape:SetHidden(true) end
     b.presProg:SetHidden(true)
@@ -189,6 +190,16 @@ local function place_names(b)
     local rh = ST.H / nb
     local x = FRAME + ST.pw + 4
     local seps = 0
+    local gold, px = K.COLOR.gold, P.pixel()
+    local rule = b.presNameRule
+    if not rule then
+        rule = P.hairline(b.presFrame, { gold[1], gold[2], gold[3], 0.45 })
+        b.presNameRule = rule
+    end
+    rule:ClearAnchors()
+    rule:SetAnchor(TOPLEFT, b.presFrame, TOPLEFT, x - 2, 0)
+    rule:SetDimensions(px, ST.H + 2 * FRAME)
+    rule:SetHidden(false)
     for k = 1, nb do
         local nm = name_row(b, k)
         local band = model.bands[k]
@@ -206,16 +217,21 @@ local function place_names(b)
         end
         nm.hit:SetAlpha((ST.hover and ST.hover ~= k) and NAME_DIM or 1)
         nm.hit:SetHidden(false)
-        if k < nb and band.team ~= model.bands[k + 1].team then
+        if k < nb then
             seps = seps + 1
             local s = b.presNameSeps[seps]
             if not s then
-                s = P.rect(b.presFrame, { 1, 1, 1, 0.30 })
+                s = P.hairline(b.presFrame, { 1, 1, 1, 1 })
                 b.presNameSeps[seps] = s
             end
+            if band.team ~= model.bands[k + 1].team then
+                s:SetColor(1, 1, 1, 0.30)
+            else
+                s:SetColor(gold[1], gold[2], gold[3], K.ALPHA.presence_rule)
+            end
             s:ClearAnchors()
-            s:SetAnchor(TOPLEFT, b.presFrame, TOPLEFT, x, FRAME + y)
-            s:SetDimensions(GUTTER - 4, 1)
+            s:SetAnchor(TOPLEFT, b.presFrame, TOPLEFT, x - 2, FRAME + y)
+            s:SetDimensions(GUTTER + FRAME - 3, px)
             s:SetHidden(false)
         end
     end
@@ -626,7 +642,7 @@ function U.build_presence(b)
     b.presFrame = frame
     b.presFrameBg = P.rect(frame, { 0, 0, 0, 0.55 })
     b.presFrameBg:SetAnchorFill(frame)
-    b.presFrameBox = P.hairline_box(frame, { gold[1], gold[2], gold[3], 0.45 })
+    b.presFrameBox = P.hairline_box(frame, { gold[1], gold[2], gold[3], 0.45 }, true)
 
     local plot = ui.create_control(nil, frame, CT_CONTROL)
     plot:SetAnchor(TOPLEFT, frame, TOPLEFT, FRAME, FRAME)
