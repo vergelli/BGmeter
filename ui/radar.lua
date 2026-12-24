@@ -67,6 +67,8 @@ function R.new(parent, label)
     return self
 end
 
+local fit_radius
+
 function R:set_axes(names)
     local n = math.min(#names, MAX_AXES)
     for i = 1, n do self.axes[i] = names[i] end
@@ -111,8 +113,6 @@ function R:layout(w, h)
     self.cx, self.cy = w / 2, h / 2
     self.r = fit_radius(self)
 end
-
-local fit_radius
 
 local function point(self, i, v)
     local a = -math.pi / 2 + (i - 1) * TWO_PI / self.n
