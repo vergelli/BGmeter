@@ -22,6 +22,7 @@
 
 ### Fixed
 - The points a ranked match earned stay on that match. They were worked out when the result arrived and then replaced by zero at the next reading of the leaderboard, such as opening the Registry, so the report showed the score with no gain; a reading after the weekly reset could even leave a large negative number on the last match. Each match now keeps the standing it started from, and a reading from another period is not taken as its result. Whether the match was rated is read once, as it ends, not again after leaving it.
+- Registry: the large cup in the header stays in the middle when the width changes without changing the cup's size. After a double click on the header, which puts the window back at its own size, it stayed where the wider window had it, over the currencies.
 
 ## [1.0.0] - 2026-11-01
 
