@@ -13,6 +13,7 @@ A.get_timestamp = GetTimeStamp
 A.get_display_name = GetDisplayName
 A.get_char_name = function() return GetUnitName("player") end
 A.get_ui_mouse = GetUIMousePosition
+A.get_ui_scale = GetUIGlobalScale
 
 A.get_bg_id          = GetCurrentBattlegroundId
 A.get_bg_state       = GetCurrentBattlegroundState

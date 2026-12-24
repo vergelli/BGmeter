@@ -151,7 +151,8 @@ K.ALPHA = {
     row_mvp      = 0.16,
     row_you      = 0.07,
     ribbon_fill    = 0.50,
-    presence_fill  = 0.50,
+    presence_fill  = 0.68,
+    presence_rule  = 0.22,
     ribbon_neutral = 0.14,
 }
 
