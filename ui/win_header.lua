@@ -72,13 +72,13 @@ local function build_header(win)
         h.chips[i] = chip
     end
 
-    h.close = U.mk_plate_button(win, TX.close, 26, function() W.hide() end, "Close")
+    h.close = U.mk_plate_button(win, TX.close, 26, function() W.hide() end)
     h.close:SetAnchor(TOPRIGHT, win, TOPRIGHT, -9, 12)
 
-    h.gear = U.mk_text_button(win, "Settings", 72, 26, function() W.toggle_settings() end, "Open the settings", true)
+    h.gear = U.mk_text_button(win, "Settings", 72, 26, function() W.toggle_settings() end, nil, true)
     h.gear:SetAnchor(TOPRIGHT, win, TOPRIGHT, -41, 12)
 
-    h.next = U.mk_plate_button(win, TX.nextb, 26, function() W.step(1) end, "Older match")
+    h.next = U.mk_plate_button(win, TX.nextb, 26, function() W.step(1) end)
     h.next:SetAnchor(TOPRIGHT, win, TOPRIGHT, -121, 12)
 
     h.counter = P.label(win, S.FONT.small, K.COLOR.text_dim)
@@ -86,7 +86,7 @@ local function build_header(win)
     h.counter:SetDimensions(48, 18)
     h.counter:SetHorizontalAlignment(TEXT_ALIGN_CENTER)
 
-    h.prev = U.mk_plate_button(win, TX.prev, 26, function() W.step(-1) end, "Newer match")
+    h.prev = U.mk_plate_button(win, TX.prev, 26, function() W.step(-1) end)
     h.prev:SetAnchor(TOPRIGHT, win, TOPRIGHT, -203, 12)
 
     return h

@@ -310,7 +310,7 @@ local function build()
     c.sub:SetAnchor(LEFT, c.title, RIGHT, 10, 1)
     c.sub:SetAnchor(RIGHT, c.head, RIGHT, -40, 1)
     c.sub:SetHeight(16)
-    c.close = U.mk_plate_button(c.head, TX.close, 22, function() M.close() end, "Close")
+    c.close = U.mk_plate_button(c.head, TX.close, 22, function() M.close() end)
     c.close:SetAnchor(RIGHT, c.head, RIGHT, -8, 0)
 
     c.layersCard = card(win, 48, LAY_H, "LAYERS")
@@ -1348,7 +1348,6 @@ local function mini_build(parent)
         P.set_rect_color(mini.glow, gold(0.14))
         P.set_rect_color(mini.frameBg, gold(0.14))
         for _, edge in pairs(mini.box) do P.set_rect_color(edge, gold(0.9)) end
-        if U.card_show then U.card_show(fr, LEFT, "Open map") end
     end)
     fr:SetHandler("OnMouseExit", function()
         P.set_rect_color(mini.glow, gold(0))

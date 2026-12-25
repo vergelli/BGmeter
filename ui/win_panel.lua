@@ -306,16 +306,7 @@ local function refresh_vet()
         st.label:SetAnchor(TOPLEFT, st.c, TOPLEFT, st.textX, 3)
         st.label:SetAnchor(TOPRIGHT, st.c, TOPRIGHT, waiting > 0 and -(LINK_SIZE + CLAIM_SIZE + 4) or -(LINK_SIZE + 2), 3)
     end
-    local season = clean(snap.seasonName)
-    local seasonLine = season and ("\n" .. season) or ""
-    if snap.tierTotal and snap.tierTotal > 0 then
-        st.tip = string.format("Veterancy rank %d%s\n%s / %s to the next %s%s",
-            snap.rank, laps > 0 and string.format("  ·  max rank, reward ×%d", laps) or "",
-            F.commas(snap.progressToNext or 0), F.commas(snap.tierTotal),
-            snap.pastMax and "reward" or "rank", seasonLine)
-    else
-        st.tip = string.format("Veterancy rank %d%s", snap.rank, seasonLine)
-    end
+    st.tip = nil
     if st.bar then
         if snap.percent then
             local pct = math.max(0, math.min(1, snap.percent))
@@ -372,7 +363,7 @@ local function refresh_standing()
         end
         set_text(st.label, "#" .. F.commas(standing.rank) .. (st.tierTag or ""))
         S.color(st.label, K.COLOR.gold)
-        st.tip = string.format("Competitive standing\nrating %s\nclick for your standing history", F.commas(standing.score or 0))
+        st.tip = string.format("rating %s\nclick for your standing history", F.commas(standing.score or 0))
     else
         Panel.podium_stop()
         if st.icon then
@@ -385,9 +376,9 @@ local function refresh_standing()
         set_text(st.label, "unranked")
         S.color(st.label, K.COLOR.text_dim)
         if standing and (standing.score or 0) > 0 then
-            st.tip = string.format("Competitive standing\nrating %s", F.commas(standing.score))
+            st.tip = string.format("rating %s", F.commas(standing.score))
         else
-            st.tip = "Competitive standing\nplay a ranked battleground to appear"
+            st.tip = "play a ranked battleground to appear"
         end
     end
 end
@@ -578,13 +569,7 @@ function Panel.refresh()
 end
 
 local function mk_link(c, link)
-    return P.lit_button(c, link.art, LINK_SIZE, link.fn, function(b, over)
-        if over then
-            if U.card_show then U.card_show(b, BOTTOM, link.tip) end
-        elseif U.card_hide then
-            U.card_hide()
-        end
-    end, LINK_ART_SIZE)
+    return P.lit_button(c, link.art, LINK_SIZE, link.fn, nil, LINK_ART_SIZE)
 end
 
 local function make_stat(pw, rowi, right, withIcon, withBar, link)
@@ -661,9 +646,9 @@ function Panel.build(pw, opts)
     host = { win = pw, head_h = opts.head_h, inset_pad = opts.inset_pad, session_y = opts.session_y }
     stats = {
         ava     = make_stat(pw, 1, false, true, true),
-        vet     = make_stat(pw, 2, false, true, true, { art = REG_ART .. "vet", fn = opts.open_veterancy, tip = "View veterancy",
+        vet     = make_stat(pw, 2, false, true, true, { art = REG_ART .. "vet", fn = opts.open_veterancy,
                                                       claim = opts.claim_veterancy }),
-        stand   = make_stat(pw, 3, false, true, false, { art = REG_ART .. "board", fn = opts.open_leaderboard, tip = "View competitive leaderboard" }),
+        stand   = make_stat(pw, 3, false, true, false, { art = REG_ART .. "board", fn = opts.open_leaderboard }),
         ap      = make_stat(pw, 1, true, true),
         jerall  = make_stat(pw, 2, true, true),
         session = make_stat(pw, 3, true, false),
