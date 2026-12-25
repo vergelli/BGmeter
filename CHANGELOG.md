@@ -5,6 +5,9 @@
 ### Added
 - Standing history: a new drawer in the Registry, under Familiar faces. One row per leaderboard period with the date it closed, a small cup and your best rank in it; the period still running is marked. Click a period and its cup takes the header, large and with its full animation, with the tier, the rank, the points, the date, your name and your server, so a picture of it says everything. It opens on your best period. A period in which you did not rank is kept too, in grey. Periods are kept since 1.1.0; earlier ones cannot be rebuilt.
 
+### Changed
+- Registry: the large cup in the middle of the header is gone. The large cup now lives in the Standing history, and a click on the cup of your competitive standing opens it.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added
