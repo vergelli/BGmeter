@@ -175,15 +175,17 @@ end
 
 P.SCROLL_ART = "bgmeter/assets/scroll/"
 
-function P.scroll_arrow(parent, dir, size, on_click)
+function P.lit_button(parent, art, size, on_click, on_hover, art_size)
     local TI = BGMeter.Constants.SORT_ICON
-    local root = ui().create_control(uniq("BGMeterScrollArrow"), parent, CT_CONTROL)
+    local box = art_size or size
+    local root = ui().create_control(uniq("BGMeterLitButton"), parent, CT_CONTROL)
     root:SetDimensions(size, size)
     root:SetMouseEnabled(true)
-    local glow = P.icon(root, P.SCROLL_ART .. dir .. "_glow.dds")
-    glow:SetAnchorFill(root)
-    local icon = P.icon(root, P.SCROLL_ART .. dir .. ".dds")
-    icon:SetDimensions(size, size)
+    local glow = P.icon(root, art .. "_glow.dds")
+    glow:SetDimensions(box, box)
+    glow:SetAnchor(CENTER, root, CENTER, 0, 0)
+    local icon = P.icon(root, art .. ".dds")
+    icon:SetDimensions(box, box)
     icon:SetDrawLevel(1)
     local function paint(state)
         local lit = state ~= "rest"
@@ -195,16 +197,26 @@ function P.scroll_arrow(parent, dir, size, on_click)
         glow:SetColor(g[1], g[2], g[3], (state == "down") and TI.glow_down or (lit and TI.glow_over or 0))
     end
     paint("rest")
-    root:SetHandler("OnMouseEnter", function() paint("over") end)
-    root:SetHandler("OnMouseExit", function() paint("rest") end)
+    root:SetHandler("OnMouseEnter", function()
+        paint("over")
+        if on_hover then on_hover(root, true) end
+    end)
+    root:SetHandler("OnMouseExit", function()
+        paint("rest")
+        if on_hover then on_hover(root, false) end
+    end)
     root:SetHandler("OnMouseDown", function() paint("down") end)
     root:SetHandler("OnMouseUp", function(_, button, upInside)
         paint(upInside and "over" or "rest")
         if upInside and button == MOUSE_BUTTON_INDEX_LEFT then on_click() end
     end)
     root:SetHandler("OnEffectivelyHidden", function() paint("rest") end)
-    root.icon, root.glow = icon, glow
+    root.icon, root.glow, root._tex_normal = icon, glow, art .. ".dds"
     return root
+end
+
+function P.scroll_arrow(parent, dir, size, on_click)
+    return P.lit_button(parent, P.SCROLL_ART .. dir, size, on_click)
 end
 
 function P.scroll_track(track)

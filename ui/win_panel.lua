@@ -16,6 +16,8 @@ local Panel = {}
 
 local TELVAR = CURT_TELVAR_STONES
 local LINK_SIZE = 32
+local LINK_ART_SIZE = 40
+local REG_ART = "bgmeter/assets/registry/"
 local CLAIM_SIZE = 20
 local GLINT = "EsoUI/Art/HUD/starburst.dds"
 
@@ -533,8 +535,8 @@ local function refresh_balance()
     end
     st.c:SetHidden(false)
     if st.icon then
-        st.icon:SetTexture(BGMeter.Icons.BALANCE)
-        st.icon:SetColor(K.COLOR.text[1], K.COLOR.text[2], K.COLOR.text[3], 1)
+        st.icon:SetTexture(BGMeter.Icons.BALANCE_BRONZE)
+        st.icon:SetColor(1, 1, 1, 1)
     end
     local score = math.floor(recent + 0.5)
     set_text(st.label, string.format("balance %d", score))
@@ -598,6 +600,16 @@ function Panel.refresh()
     refresh_quest()
 end
 
+local function mk_link(c, link)
+    return P.lit_button(c, link.art, LINK_SIZE, link.fn, function(b, over)
+        if over then
+            if U.card_show then U.card_show(b, BOTTOM, link.tip) end
+        elseif U.card_hide then
+            U.card_hide()
+        end
+    end, LINK_ART_SIZE)
+end
+
 local function make_stat(pw, rowi, right, withIcon, withBar, link)
     local c = BGMeter.zenimax.ui.create_control(nil, pw, CT_CONTROL)
     local rowH = right and 28 or 38
@@ -628,7 +640,7 @@ local function make_stat(pw, rowi, right, withIcon, withBar, link)
         st.label:SetAnchor(TOPRIGHT, c, TOPRIGHT, linkInset, 3)
         st.label:SetHeight(20)
         if link then
-            st.link = mk_button(c, link.tx, LINK_SIZE, link.fn, link.tip)
+            st.link = mk_link(c, link)
             st.link:SetAnchor(RIGHT, c, RIGHT, 4, 0)
             st.link:SetHidden(true)
             if link.claim then
@@ -654,7 +666,7 @@ local function make_stat(pw, rowi, right, withIcon, withBar, link)
         st.label:SetAnchor(RIGHT, c, RIGHT, linkInset, 0)
         st.label:SetHeight(rowH)
         if link then
-            st.link = mk_button(c, link.tx, LINK_SIZE, link.fn, link.tip)
+            st.link = mk_link(c, link)
             st.link:SetAnchor(RIGHT, c, RIGHT, 4, 0)
             st.link:SetHidden(true)
         end
@@ -672,9 +684,9 @@ function Panel.build(pw, opts)
     host = { win = pw, head_h = opts.head_h, inset_pad = opts.inset_pad }
     stats = {
         ava     = make_stat(pw, 1, false, true, true),
-        vet     = make_stat(pw, 2, false, true, true, { tx = TX.vet, fn = opts.open_veterancy, tip = "View veterancy",
+        vet     = make_stat(pw, 2, false, true, true, { art = REG_ART .. "vet", fn = opts.open_veterancy, tip = "View veterancy",
                                                       claim = opts.claim_veterancy }),
-        stand   = make_stat(pw, 3, false, true, false, { tx = TX.board, fn = opts.open_leaderboard, tip = "View competitive leaderboard" }),
+        stand   = make_stat(pw, 3, false, true, false, { art = REG_ART .. "board", fn = opts.open_leaderboard, tip = "View competitive leaderboard" }),
         ap      = make_stat(pw, 1, true, true),
         telvar  = make_stat(pw, 2, true, true),
         jerall  = make_stat(pw, 2, true, true),

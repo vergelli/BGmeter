@@ -13,6 +13,7 @@
 - Share of the fight: the two switches on the chart's bar are bronze now, the same metal as the Registry's tabs. The green light and the sliding knob work as before.
 - Buttons: the polished gold edge of the text buttons and of the square buttons (settings, close) is a worn bronze edge now, and the button lights up in green inside when the mouse is over it, like the tabs and the column icons.
 - Scroll bars: the Registry's list and the drawers have a scroll bar of the addon's own, in place of the game's arrows over a flat strip: a dark rail, a bronze thumb and two bronze arrows. Thumb and arrows are dimmed at rest and light up in green under the mouse and while dragged.
+- Registry: the two small buttons that open the game's veterancy screen and the competitive leaderboard are bronze icons of the addon's own now, a rank insignia and a podium, with the green light under the mouse. The balance row wears a bronze scale.
 
 ## [1.1.0] - 2026-12-24
 

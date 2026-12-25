@@ -31,7 +31,6 @@ local TX = {
     nextb  = { n = "EsoUI/Art/Buttons/large_rightArrow_up.dds", p = "EsoUI/Art/Buttons/large_rightArrow_down.dds", o = "EsoUI/Art/Buttons/large_rightArrow_over.dds" },
     satchel = { n = "EsoUI/Art/Help/help_tabIcon_itemAssistance_up.dds", p = "EsoUI/Art/Help/help_tabIcon_itemAssistance_down.dds", o = "EsoUI/Art/Help/help_tabIcon_itemAssistance_over.dds" },
     vet    = { n = "EsoUI/Art/Campaign/campaign_tabIcon_veterancy_up.dds", p = "EsoUI/Art/Campaign/campaign_tabIcon_veterancy_down.dds", o = "EsoUI/Art/Campaign/campaign_tabIcon_veterancy_over.dds" },
-    board  = { n = "EsoUI/Art/Battlegrounds/battlegrounds_tabIcon_battlegrounds_up.dds", p = "EsoUI/Art/Battlegrounds/battlegrounds_tabIcon_battlegrounds_down.dds", o = "EsoUI/Art/Battlegrounds/battlegrounds_tabIcon_battlegrounds_over.dds" },
     about  = { n = "EsoUI/Art/Help/help_tabIcon_overview_up.dds", p = "EsoUI/Art/Help/help_tabIcon_overview_down.dds", o = "EsoUI/Art/Help/help_tabIcon_overview_over.dds" },
     saved  = { n = "EsoUI/Art/Inventory/inventory_tabIcon_container_up.dds", p = "EsoUI/Art/Inventory/inventory_tabIcon_container_down.dds", o = "EsoUI/Art/Inventory/inventory_tabIcon_container_over.dds" },
     lock   = { n = "EsoUI/Art/Miscellaneous/locked_up.dds", p = "EsoUI/Art/Miscellaneous/locked_down.dds", o = "EsoUI/Art/Miscellaneous/locked_over.dds" },
