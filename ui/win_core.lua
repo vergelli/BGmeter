@@ -118,6 +118,8 @@ end
 
 local card = nil
 
+local CARD_EDGE = "bgmeter/assets/card_edge.dds"
+
 local function card_build()
     if card then return card end
     local wm = BGMeter.zenimax.ui.wm
@@ -128,21 +130,22 @@ local function card_build()
     root:SetClampedToScreen(true)
     root:SetMouseEnabled(false)
     root:SetHidden(true)
-    local bg = P.rect(root, { K.COLOR.bg[1], K.COLOR.bg[2], K.COLOR.bg[3], 0.96 })
-    bg:SetAnchorFill(root)
-    P.frame_thin(root):SetAnchorFill(root)
-    local strip = P.rect(root, K.COLOR.accent)
-    strip:SetAnchor(TOPLEFT, root, TOPLEFT, 4, 4)
-    strip:SetAnchor(BOTTOMLEFT, root, BOTTOMLEFT, 4, -4)
-    strip:SetWidth(2)
+    local frame = BGMeter.zenimax.ui.create_control(nil, root, CT_BACKDROP)
+    frame:SetAnchorFill(root)
+    frame:SetEdgeTexture(CARD_EDGE, 128, 16, 8)
+    frame:SetEdgeColor(1, 1, 1, 1)
+    frame:SetCenterColor(K.COLOR.bg[1], K.COLOR.bg[2], K.COLOR.bg[3], 0.96)
+    frame:SetInsets(3, 3, -3, -3)
     local text = P.label(root, S.FONT.small, K.COLOR.text)
-    text:SetAnchor(TOPLEFT, root, TOPLEFT, 14, 8)
+    text:SetAnchor(TOPLEFT, root, TOPLEFT, 13, 8)
     text:SetHorizontalAlignment(TEXT_ALIGN_LEFT)
     text:SetVerticalAlignment(TEXT_ALIGN_TOP)
     text:SetMaxLineCount(8)
-    card = { root = root, text = text }
+    card = { root = root, text = text, frame = frame }
     return card
 end
+
+function U.card_controls() return card end
 
 local CARD_MAX_W = 340
 
@@ -154,7 +157,7 @@ function U.card_show(anchor, side, message)
     local tw = math.min(CARD_MAX_W, c.text:GetTextWidth() + 2)
     c.text:SetWidth(tw)
     local th = c.text:GetTextHeight()
-    c.root:SetDimensions(tw + 28, th + 16)
+    c.root:SetDimensions(tw + 26, th + 16)
     c.root:ClearAnchors()
     if side == TOP then c.root:SetAnchor(BOTTOM, anchor, TOP, 0, -6)
     elseif side == LEFT then c.root:SetAnchor(RIGHT, anchor, LEFT, -6, 0)
