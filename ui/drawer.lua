@@ -294,6 +294,7 @@ function Drawer:apply_open(open, silent)
     elseif self.drawer.edit and self.drawer.edit.LoseFocus then
         self.drawer.edit:LoseFocus()
     end
+    if self.spec.on_toggle then self.spec.on_toggle(self, open) end
     if not silent then Sound.play(open and "menu" or "close") end
 end
 
@@ -491,12 +492,19 @@ function Drawer:init(pw)
         list_top = list_top + 24
     end
     local panel_h = spec.panel_h or 0
-    local foot_h = FOOT_H + (spec.credit and 12 or 0) + panel_h
+    local top_h = spec.panel_top and panel_h or 0
+    local foot_h = FOOT_H + (spec.credit and 12 or 0) + panel_h - top_h
 
     if panel_h > 0 then
         drawer.panel = BGMeter.zenimax.ui.create_control(nil, d, CT_CONTROL)
-        drawer.panel:SetAnchor(BOTTOMLEFT, d, BOTTOMLEFT, PAD, -(foot_h - panel_h))
-        drawer.panel:SetAnchor(BOTTOMRIGHT, d, BOTTOMRIGHT, -PAD, -(foot_h - panel_h))
+        if spec.panel_top then
+            drawer.panel:SetAnchor(TOPLEFT, d, TOPLEFT, PAD, list_top)
+            drawer.panel:SetAnchor(TOPRIGHT, d, TOPRIGHT, -PAD, list_top)
+            list_top = list_top + panel_h + 6
+        else
+            drawer.panel:SetAnchor(BOTTOMLEFT, d, BOTTOMLEFT, PAD, -(foot_h - panel_h))
+            drawer.panel:SetAnchor(BOTTOMRIGHT, d, BOTTOMRIGHT, -PAD, -(foot_h - panel_h))
+        end
         drawer.panel:SetHeight(panel_h)
         drawer.panel:SetMouseEnabled(true)
         if spec.panel_build then spec.panel_build(self, drawer.panel, DRAWER_W - 2 * PAD) end
