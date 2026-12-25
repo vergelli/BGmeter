@@ -51,6 +51,7 @@ local on_hud = true
 local reopen_after_report = false
 local drag = { on = false, y0 = 0, off0 = 0 }
 local armed_index = nil
+local rename = nil
 local DISARM_MS = 3000
 
 local function clean(s)
@@ -567,6 +568,7 @@ function M.refresh()
         r.highlight:SetHidden(true)
         r.delArm:SetHidden(armed_index ~= idx)
         r.name:SetWidth(math.max(72, roww - 269))
+        r.name:SetHidden(rename ~= nil and rename.index == idx)
         local pinned = m.pinned and true or false
         if r.m ~= m or r._pinned ~= pinned or r._label ~= m.label then
             r._label = m.label
@@ -638,12 +640,11 @@ end
 
 function M.armed_index() return armed_index end
 
-local rename = nil
-
 function M.cancel_rename()
     if not rename or rename.bg:IsHidden() then return end
     rename.index = nil
     rename.bg:SetHidden(true)
+    for _, r in ipairs(rows) do r.name:SetHidden(false) end
     rename.edit:LoseFocus()
 end
 
@@ -681,6 +682,7 @@ function M.begin_rename(index)
     rename.bg:SetAnchor(LEFT, row.container, LEFT, 10, 0)
     rename.bg:SetDimensions(row.name:GetWidth() + 8, ROW_H - 4)
     rename.edit:SetText(BGMeter.Match.title(m))
+    row.name:SetHidden(true)
     rename.bg:SetHidden(false)
     rename.edit:TakeFocus()
     rename.edit:SelectAll()
