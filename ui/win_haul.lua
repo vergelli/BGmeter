@@ -417,11 +417,6 @@ local function build_haul(win)
     p.standSub:SetVerticalAlignment(TEXT_ALIGN_CENTER)
     p.standSub:SetDrawLevel(8)
 
-    W.tip_static(hit_proxy(p.ap.icon), "Alliance Points earned this match")
-    W.tip_static(hit_proxy(p.xp.icon), "Experience earned this match")
-    W.tip_static(hit_proxy(p.cp.icon), "Champion Points earned this match")
-    p.vetIconHit = hit_proxy(p.vetIcon)
-    W.tip_dynamic(p.vetIconHit)
     W.tip_dynamic(p.standRank)
     p.medalHits = {}
     for i = 1, #p.medalIcons do
@@ -589,7 +584,7 @@ function SEC.haul(m, animate)
     local p, h = W.haul, m.haul
     local rec = m.records or {}
     local vet = h.vetEnd or h.vetStart
-    local vetControls = { p.vetIcon, p.vetIconHit, p.vetTitle, p.vetTier, p.track.container, p.vetDelta }
+    local vetControls = { p.vetIcon, p.vetTitle, p.vetTier, p.track.container, p.vetDelta }
 
     if not Prefs.get("show_veterancy") then
         hide_all(vetControls, true)
@@ -620,19 +615,11 @@ function SEC.haul(m, animate)
         else
             set_text(p.vetDelta, "")
         end
-        local endsTxt = (vet.secondsLeft and vet.secondsLeft > 0)
-            and ("\nseason ends in " .. F.countdown(vet.secondsLeft)) or ""
-        W.tips[p.vetIconHit] = string.format("%s%s\n%s%s",
-            vet.rankTitle or ("Veteran Rank " .. tostring(vet.rank)),
-            vet.pastMax and (laps > 0 and ("  ·  max rank, reward ×" .. laps) or "  ·  max rank")
-                or (vet.tier and ("  ·  Tier " .. vet.tier) or ""),
-            vet.seasonName or "Veterancy season", endsTxt)
     else
         hide_all(vetControls, false)
         p.vetIcon:SetHidden(true)
         set_text(p.vetTitle, "Veterancy"); set_text(p.vetTier, "(no season data)")
         Bar.set_hidden(p.track, true); set_text(p.vetDelta, "")
-        W.tips[p.vetIconHit] = nil
     end
 
     set_count(p.ap.val, h.apGained, "+", animate)
@@ -733,7 +720,7 @@ function SEC.haul(m, animate)
     if not st then
         set_text(p.standRank, "..."); S.color(p.standRank, K.COLOR.text_dim)
         set_text(p.standSub, "loading"); S.color(p.standSub, K.COLOR.text_dim)
-        W.tips[p.standRank] = "Competitive leaderboard standing"
+        W.tips[p.standRank] = nil
     elseif st.rank and st.rank > 0 then
         local Pn = BGMeter.UI.panel
         local tier = Pn and Pn.tier_of and Pn.tier_of(st.rank)
@@ -769,19 +756,13 @@ function SEC.haul(m, animate)
         end
         set_text(p.standSub, sub)
         S.color(p.standSub, subCol)
-        local tip = "Competitive leaderboard standing\n"
-        if rec.rank then tip = tip .. "personal best rank\n" end
-        if st.rankDelta > 0 then tip = tip .. string.format("up %d since your last match", st.rankDelta)
-        elseif st.rankDelta < 0 then tip = tip .. string.format("down %d since your last match", -st.rankDelta)
-        elseif st.prevRank == 0 then tip = tip .. "your first ranked match"
-        else tip = tip .. "no change since your last match" end
-        if st.mmr then tip = tip .. "\nhidden MMR: " .. F.commas(st.mmr) end
-        if not st.impacts then tip = tip .. "\n(this match did not affect rank)" end
+        local tip = st.mmr and ("hidden MMR: " .. F.commas(st.mmr)) or nil
+        if not st.impacts then tip = (tip and (tip .. "\n") or "") .. "this match did not affect rank" end
         W.tips[p.standRank] = tip
     else
         set_text(p.standRank, "unranked"); S.color(p.standRank, K.COLOR.text_dim)
         set_text(p.standSub, st.impacts and "no entry yet" or "not ranked"); S.color(p.standSub, K.COLOR.text_dim)
-        W.tips[p.standRank] = "Competitive leaderboard standing\nplay a ranked battleground to appear"
+        W.tips[p.standRank] = nil
     end
 end
 
