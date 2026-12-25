@@ -39,7 +39,7 @@ local HEADER_ICON = 26
 local ROWS_TOP = 32
 local Grid = BGMeter.UI.Grid
 local caps_shown = false
-local FACE_ICON = "EsoUI/Art/Help/help_tabIcon_overview_up.dds"
+local FACE_ICON = "bgmeter/assets/tabs/faces.dds"
 
 local function hexc(c)
     return string.format("%02x%02x%02x", math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5))
@@ -53,7 +53,7 @@ end
 
 local function face_badge(e)
     local c = face_color(Faces.lean(e))
-    return string.format("  %s|c%s×%d|r", F.icon(FACE_ICON, 14), hexc(c), Faces.total(e))
+    return string.format("  %s|c%s×%d|r", F.icon(FACE_ICON, 18), hexc(c), Faces.total(e))
 end
 
 
@@ -114,8 +114,8 @@ local function make_header(b, col)
     h.icon:SetHidden(true)
     h.glow:SetAnchorFill(h.icon)
     h.arrow = P.icon(h)
-    h.arrow:SetDimensions(10, 10)
-    h.arrow:SetAnchor(TOPRIGHT, h, TOPRIGHT, -(HEADER_ICON + 1), (HEADER_ICON - 10) / 2)
+    h.arrow:SetDimensions(14, 14)
+    h.arrow:SetAnchor(TOPRIGHT, h, TOPRIGHT, -(HEADER_ICON - 1), (HEADER_ICON - 14) / 2)
     h.arrow:SetHidden(true)
     h:SetHandler("OnMouseEnter", function()
         if h.art and not h.icon:IsHidden() then header_state(h, "over") end

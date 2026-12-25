@@ -21,14 +21,14 @@ W.current_index = 1
 W.on_hud = true
 
 local ICON_STAR  = "EsoUI/Art/Collections/favorite_starOnly.dds"
-local ICON_SORTUP = "EsoUI/Art/Miscellaneous/list_sortUp.dds"
-local ICON_SORTDN = "EsoUI/Art/Miscellaneous/list_sortDown.dds"
+local ICON_SORTUP = "bgmeter/assets/scroll/up.dds"
+local ICON_SORTDN = "bgmeter/assets/scroll/down.dds"
 
 local TX = {
-    close  = { n = "EsoUI/Art/Buttons/decline_up.dds",   p = "EsoUI/Art/Buttons/decline_down.dds",   o = "EsoUI/Art/Buttons/decline_over.dds" },
+    close  = { n = "bgmeter/assets/registry/delete.dds", p = "bgmeter/assets/registry/delete.dds", o = "bgmeter/assets/registry/delete.dds", own = true },
     gear   = { n = "EsoUI/Art/MenuBar/menuBar_mainMenu_over.dds", p = "EsoUI/Art/MenuBar/menuBar_mainMenu_down.dds", o = "EsoUI/Art/MenuBar/menuBar_mainMenu_over.dds" },
-    prev   = { n = "EsoUI/Art/Buttons/large_leftArrow_up.dds",  p = "EsoUI/Art/Buttons/large_leftArrow_down.dds",  o = "EsoUI/Art/Buttons/large_leftArrow_over.dds" },
-    nextb  = { n = "EsoUI/Art/Buttons/large_rightArrow_up.dds", p = "EsoUI/Art/Buttons/large_rightArrow_down.dds", o = "EsoUI/Art/Buttons/large_rightArrow_over.dds" },
+    prev   = { n = "bgmeter/assets/registry/prev.dds", p = "bgmeter/assets/registry/prev.dds", o = "bgmeter/assets/registry/prev.dds", own = true },
+    nextb  = { n = "bgmeter/assets/registry/next.dds", p = "bgmeter/assets/registry/next.dds", o = "bgmeter/assets/registry/next.dds", own = true },
     satchel = { n = "EsoUI/Art/Help/help_tabIcon_itemAssistance_up.dds", p = "EsoUI/Art/Help/help_tabIcon_itemAssistance_down.dds", o = "EsoUI/Art/Help/help_tabIcon_itemAssistance_over.dds" },
     about  = { n = "EsoUI/Art/Help/help_tabIcon_overview_up.dds", p = "EsoUI/Art/Help/help_tabIcon_overview_down.dds", o = "EsoUI/Art/Help/help_tabIcon_overview_over.dds" },
     saved  = { n = "EsoUI/Art/Inventory/inventory_tabIcon_container_up.dds", p = "EsoUI/Art/Inventory/inventory_tabIcon_container_down.dds", o = "EsoUI/Art/Inventory/inventory_tabIcon_container_over.dds" },
@@ -204,7 +204,7 @@ local function mk_plate_button(parent, tx, size, onclick, tipText)
     plate:SetDrawLevel(1)
     local b = P.button(plate, tx.n, tx.p, tx.o)
     b._tex_normal = tx.n
-    local gs = math.floor(size * 0.62 + 0.5)
+    local gs = math.floor(size * (tx.own and 0.86 or 0.62) + 0.5)
     b:SetDimensions(gs, gs)
     b:SetAnchor(CENTER, plate, CENTER, 0, 0)
     b:SetDrawLevel(2)
