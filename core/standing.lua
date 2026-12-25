@@ -85,9 +85,15 @@ end
 
 local function period_end()
     local A = BGMeter.zenimax.api
-    local left = A.get_bg_leaderboard_schedule(BGMeter.zenimax.constants.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
+    local left, next_start = A.get_bg_leaderboard_schedule(BGMeter.zenimax.constants.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
     local now = A.get_timestamp()
-    return BGMeter.Periods.key(now, left), now
+    return BGMeter.Periods.key(now, left), now, BGMeter.Periods.reopens(now, left, next_start)
+end
+
+function Standing.schedule()
+    local A = BGMeter.zenimax.api
+    local left, next_start = A.get_bg_leaderboard_schedule(BGMeter.zenimax.constants.BATTLEGROUND_LEADERBOARD_TYPE_COMPETITIVE)
+    return BGMeter.Periods.state(left, next_start), left, next_start
 end
 
 local function settle(match, cur)
@@ -107,14 +113,14 @@ end
 local function note_period(cur)
     local sv = BGMeter.zenimax.savedvars.get()
     if not sv or cur.rank <= 0 then return end
-    local ends, now = period_end()
+    local ends, now, reopens = period_end()
     if not ends then return end
     local list = sv.standingPeriods
     if type(list) ~= "table" then
         list = {}
         sv.standingPeriods = list
     end
-    BGMeter.Periods.note(list, ends, now, cur.rank, cur.score)
+    BGMeter.Periods.note(list, ends, now, cur.rank, cur.score, reopens)
 end
 
 function Standing.periods()
