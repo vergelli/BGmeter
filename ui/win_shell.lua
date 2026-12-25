@@ -125,6 +125,7 @@ local function build_settings()
     s.close:SetAnchor(TOPRIGHT, win, TOPRIGHT, -14, 15)
 
     s.rows = {}
+    s.switches = {}
     local y = 48
     for _, sec in ipairs(SETTINGS_SECTIONS) do
         local head = P.label(win, S.FONT.small, K.COLOR.gold)
@@ -172,32 +173,31 @@ local function build_settings()
                     show(v)
                     W._apply_visuals()
                 end)
-            else
+            elseif kind == "cycle" then
                 local btn = text_button(win, "")
                 btn:SetDimensions(84, ROW_H - 4)
                 btn:SetAnchor(TOPRIGHT, win, TOPRIGHT, -PADX, y)
-                if kind == "cycle" then
-                    local states = t.states or AUTO_OPEN_STATES
-                    local labels = t.labels or AUTO_OPEN_LABELS
-                    paint = function() btn:SetText(labels[Prefs.get(key)] or "?") end
-                    btn:SetHandler("OnClicked", function()
-                        local cur = Prefs.get(key)
-                        local idx = 1
-                        for i, v in ipairs(states) do if v == cur then idx = i break end end
-                        Prefs.set(key, states[(idx % #states) + 1])
-                        paint(); on_pref_changed(key)
-                    end)
-                else
-                    paint = function()
-                        local on = Prefs.get(key) and true or false
-                        btn:SetText(on and "ON" or "OFF")
-                        P.button_text_color(btn, on)
-                    end
-                    btn:SetHandler("OnClicked", function()
-                        Prefs.toggle(key)
-                        paint(); on_pref_changed(key)
-                    end)
-                end
+                local states = t.states or AUTO_OPEN_STATES
+                local labels = t.labels or AUTO_OPEN_LABELS
+                paint = function() btn:SetText(labels[Prefs.get(key)] or "?") end
+                btn:SetHandler("OnClicked", function()
+                    local cur = Prefs.get(key)
+                    local idx = 1
+                    for i, v in ipairs(states) do if v == cur then idx = i break end end
+                    Prefs.set(key, states[(idx % #states) + 1])
+                    paint(); on_pref_changed(key)
+                end)
+            else
+                local Switch = BGMeter.UI.switch
+                local sw
+                sw = Switch.new(win, "", "", function(on)
+                    Prefs.set(key, on)
+                    Switch.set(sw, on, true)
+                    on_pref_changed(key)
+                end)
+                sw.c:SetAnchor(TOPRIGHT, win, TOPRIGHT, -(PADX - K.SWITCH.gap), y + (ROW_H - 2 - sw.h) / 2)
+                paint = function() Switch.set(sw, Prefs.get(key) and true or false, false) end
+                s.switches[key] = sw
             end
             s.rows[key] = paint
             y = y + ROW_H
