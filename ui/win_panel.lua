@@ -581,7 +581,8 @@ local function refresh_quest()
     elseif q.max then
         set_text(st.label, string.format("%s %d/%d", kind, q.cur, q.max))
         S.color(st.label, K.COLOR.text)
-        lines[2] = string.format("%s: %d / %d", q.text, q.cur, q.max)
+        local count = string.format("%d / %d", q.cur, q.max)
+        lines[2] = q.text:find(count, 1, true) and q.text or (q.text .. ": " .. count)
     else
         set_text(st.label, kind .. " held")
         S.color(st.label, K.COLOR.text)
