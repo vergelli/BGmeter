@@ -2,6 +2,35 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-25
+
+### Added
+- Registry: any match can be renamed. A bronze quill on its row turns the name into a text box: Enter keeps the new name, Escape leaves it, and an empty name gives the match its own name back. The new name shows in the list, in the report's subtitle, in the map window and in the saved matches.
+- Standing history: a bronze button in the header puts the selected period into the chat box as one line, with its rank, points, cup and date. Nothing is sent for you: you choose the channel and press Enter.
+- Registry: a row for the battleground daily quest, at the right under the balance. A bronze badge in the shape of the game's own marker for a repeatable quest is lit while a battleground daily is in your journal, with its progress beside it (daily 2/5) and "hand in" once it is finished; with none it is dimmed and says "no daily". The card names the quest and its objective, and the row follows the journal without a reload.
+- Standing history: a new drawer in the Registry, second down the right edge, under Marks. One row per leaderboard period with the date it closed, a small cup and your best rank in it; the period still running is marked. Click a period and its cup takes the header, large and with its full animation, with the tier, the rank, the points, the date, your name and your server, so a picture of it says everything. It opens on your best period. A period in which you did not rank is kept too, in grey. Periods are kept since 1.1.0; earlier ones cannot be rebuilt.
+
+### Changed
+- Match report: the grey title over the competitive standing in Your Haul is gone. It was cut short beside the large cup, and the cup and the rank already say what the block is.
+- Hover cards have a bronze frame with rounded corners, in place of the straight gold line with a red strip.
+- The last game glyphs of the window chrome are bronze: the cross that closes each window, the arrows to the newer and older match, the arrow beside the sorted column, and the badge of a familiar face in the scoreboard, which is now the masks of the Familiar faces tab.
+- Settings: every yes/no setting is a bronze switch with its green light, the same one the report uses, in place of a text button that read ON or OFF.
+- Match report: the icons of the balance strip are bronze, a scale, a tent for the time spent at the base and a player cut in two for those who stopped playing, and the veterancy block wears the addon's own insignia. The colour that told how serious each reading is moved from the icon to its number.
+- Scoreboard: the MVP's name keeps the colour of its team instead of turning gold. The medal, the gold frame and the gold band still mark the MVP; the name says whose side they were on.
+- Registry: the lock and the delete button of each match are bronze now, a padlock that is closed on a saved match and open and dimmer on the rest, and a cross. The lock lights up in green under the mouse; the cross lights up in red, because it destroys something.
+- Hover cards that only repeated what was already on screen are gone: over the Alliance Points and each match of the Registry's list, over the close, settings and newer/older match buttons, over the two links and the veterancy row of the Registry, over the veterancy medal and the three earnings of Your Haul, and over the minimap. The cards that explain something stay.
+- Registry: the Tel Var Stones row is gone. They are not earned in battlegrounds, and the game shows them in the inventory. The balance and the daily quest move up a row.
+- Match report: nemesis and prey share one bronze emblem beside the grouping switch, two helmets face to face, in place of two separate glyphs. Its card names both, who killed you most and whom you killed most, with the counts; in a match with neither it is dimmed and says so.
+- Match report: a switch at the left end of the scoreboard's header groups the players by team. It is the setting that lived in the settings window, moved to where its effect is seen, and it takes the place of the PLAYER label; sorting by name is gone. The subtitle no longer says how long ago the match was, which made it run out of room, and it starts under the title, clear of the logo.
+- Match report: on a rated match the cup of your competitive standing is large and animated, at the left of its block in Your Haul, with the rank and the points beside it. It is the screen players share most.
+- Registry: the large cup in the middle of the header is gone. The large cup now lives in the Standing history, and a click on the cup of your competitive standing opens it.
+- Registry: the tabs on its right edge are bronze objects now, each with its own outline (a star in a wreath, an arena, two masks, a cup, a chest, a scroll with a quill), in place of the round stone medallions. They carry a soft shadow so they read over any landscape, light up in green as before, and hang a little further out, clear of the list's border.
+- Share of the fight: the two switches on the chart's bar are bronze now, the same metal as the Registry's tabs. The green light and the sliding knob work as before.
+- Buttons: the polished gold edge of the text buttons and of the square buttons (settings, close) is a worn bronze edge now, and the button lights up in green inside when the mouse is over it, like the tabs and the column icons.
+- Scroll bars: the Registry's list and the drawers have a scroll bar of the addon's own, in place of the game's arrows over a flat strip: a dark rail, a bronze thumb and two bronze arrows. Thumb and arrows are dimmed at rest and light up in green under the mouse and while dragged.
+- Registry: the two small buttons that open the game's veterancy screen and the competitive leaderboard are bronze icons of the addon's own now, a rank insignia and a podium, with the green light under the mouse. The balance row wears a bronze scale.
+- Scoreboard: the nine column icons keep their shapes and change from blue-grey to the bronze of the rest of the interface.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added
