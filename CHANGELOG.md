@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-25
+
 ### Added
 - Registry: any match can be renamed. A bronze quill on its row turns the name into a text box: Enter keeps the new name, Escape leaves it, and an empty name gives the match its own name back. The new name shows in the list, in the report's subtitle, in the map window and in the saved matches.
 - Standing history: a bronze button in the header puts the selected period into the chat box as one line, with its rank, points, cup and date. Nothing is sent for you: you choose the channel and press Enter.
