@@ -329,9 +329,9 @@ local function build_battle(win)
     b.balMark:SetDimensions(3, 11)
     b.balTiltEnd = 6 + BAL_ICON + 5 + 30 + 4 + 72
     b.balCampX = 180
-    b.balBaseIcon = glyph(Icons.CAMP, b.balCampX)
+    b.balBaseIcon = glyph(Icons.CAMP_BRONZE, b.balCampX)
     b.balBase = value(b.balBaseIcon, 40)
-    b.balStopIcon = glyph(Icons.SHEATHED, 258)
+    b.balStopIcon = glyph(Icons.ABSENT, 258)
     b.balStop = value(b.balStopIcon, 58)
     b.balLeftW = 350
     local EXP_W = 118
