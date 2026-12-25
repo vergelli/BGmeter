@@ -14,11 +14,12 @@ local hexc = Drawer.hexc
 
 local NAME = "BGMeterPeriodsFx"
 local CUP, GLOW, CUP_Y = 96, 190, 84
-local PANEL_H = 216
+local PANEL_H = 242
+local INFO_Y, INFO_STEP, LABEL_W = 178, 18, 50
 local ROW_CUP = 20
 local SHEEN_MS, BREATH_MS = 1600, 2600
 local WEEK_S = 7 * 86400
-local DEMO_RANKS = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 20, 40, 80, 200, 480, 620 }
+local DEMO_RANKS = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 20, 40, 80, 200, 480, 620, 0 }
 
 local M = {}
 local view = { sel = nil, key = nil, tier = nil, t0 = 0, on = false, open_end = nil }
@@ -102,16 +103,17 @@ local function paint(e)
     view.tier = nil
     if not e then
         show_cup(false)
-        set_text(ui.title, "")
-        set_text(ui.line1, "no ranked period yet")
-        set_text(ui.line2, "the best cup of each period is kept here")
+        set_text(ui.title, "NO PERIOD YET")
+        S.color(ui.title, K.COLOR.text_dim)
+        set_text(ui.line1, "")
+        set_text(ui.line2, "kept as you play")
         set_text(ui.who, "")
         return
     end
     local A = BGMeter.zenimax.api
     local Pn = BGMeter.UI.panel
     local tier = BGMeter.Standing.tier_of(e.r)
-    local col = tier and tier.col or K.COLOR.text
+    local col = tier and tier.col or ((e.r > 0) and K.COLOR.text or K.COLOR.text_dim)
     if tier then
         Pn.trophy_paint(ui.metal, ui.glass, tier)
         Pn.trophy_fit(ui.metal, CUP, tier.zoom, CENTER, ui.root, TOP, 0, CUP_Y)
@@ -122,11 +124,17 @@ local function paint(e)
         set_text(ui.title, (tier.word:gsub("!", "")):upper())
     else
         show_cup(false)
-        set_text(ui.title, "RANKED")
+        set_text(ui.title, (e.r > 0) and "RANKED" or "UNRANKED")
     end
     S.color(ui.title, col)
-    set_text(ui.line1, string.format("rank |c%s#%s|r  ·  %s points", hexc(K.COLOR.gold), F.commas(e.r), F.commas(e.s or 0)))
-    set_text(ui.line2, (is_open(e) and "period closes " or "period closed ") .. A.date_string(e.e))
+    if e.r > 0 then
+        set_text(ui.line1, string.format("|c%s#%s|r  ·  %s points", hexc(K.COLOR.gold), F.commas(e.r), F.commas(e.s or 0)))
+    elseif (e.s or 0) > 0 then
+        set_text(ui.line1, string.format("not placed  ·  %s points", F.commas(e.s)))
+    else
+        set_text(ui.line1, "no ranked match")
+    end
+    set_text(ui.line2, (is_open(e) and "closes " or "closed ") .. A.date_string(e.e))
     set_text(ui.who, string.format("%s  ·  %s", A.get_display_name(), A.get_world_name()))
     view.tier = tier
     if tier and Prefs.get("animate") then start_fx(tier) end
@@ -139,7 +147,7 @@ local function pick(list)
             if list[i] == sel then return sel end
         end
     end
-    return BGMeter.Periods.best(list)
+    return BGMeter.Periods.best(list) or list[1]
 end
 
 local function tally(list)
@@ -209,20 +217,30 @@ D = Drawer.new({
         title:SetAnchor(TOP, panel, TOP, 0, 140)
         title:SetDimensions(w, 26)
         title:SetHorizontalAlignment(TEXT_ALIGN_CENTER)
-        local line1 = P.label(panel, S.FONT.row, K.COLOR.text)
-        line1:SetAnchor(TOP, panel, TOP, 0, 166)
-        line1:SetDimensions(w, 18)
-        line1:SetHorizontalAlignment(TEXT_ALIGN_CENTER)
-        local line2 = P.label(panel, S.FONT.small, K.COLOR.text_dim)
-        line2:SetAnchor(TOP, panel, TOP, 0, 184)
-        line2:SetDimensions(w, 14)
-        line2:SetHorizontalAlignment(TEXT_ALIGN_CENTER)
-        local who = P.label(panel, S.FONT.small, K.COLOR.text_dim)
-        who:SetAnchor(TOP, panel, TOP, 0, 199)
-        who:SetDimensions(w, 14)
-        who:SetHorizontalAlignment(TEXT_ALIGN_CENTER)
+        local gold, px = K.COLOR.gold, P.pixel()
+        local rules = {}
+        for i, y in ipairs({ INFO_Y - 7, INFO_Y + 3 * INFO_STEP + 5 }) do
+            local rule = P.hairline(panel, { gold[1], gold[2], gold[3], 0.30 })
+            rule:SetAnchor(TOPLEFT, panel, TOPLEFT, 0, y)
+            rule:SetDimensions(w, px)
+            rules[i] = rule
+        end
+        local values, labels = {}, {}
+        for i, name in ipairs({ "Rank", "Period", "Player" }) do
+            local y = INFO_Y + (i - 1) * INFO_STEP
+            local label = P.label(panel, S.FONT.small, K.COLOR.text_dim)
+            label:SetAnchor(TOPLEFT, panel, TOPLEFT, 2, y)
+            label:SetDimensions(LABEL_W, INFO_STEP)
+            set_text(label, name)
+            local value = P.label(panel, S.FONT.small, K.COLOR.text)
+            value:SetAnchor(TOPRIGHT, panel, TOPRIGHT, -2, y)
+            value:SetDimensions(w - LABEL_W - 4, INFO_STEP)
+            value:SetHorizontalAlignment(TEXT_ALIGN_RIGHT)
+            U.clamp_line(value)
+            labels[i], values[i] = label, value
+        end
         ui = { root = panel, glow = glow, glass = glass, metal = metal, sheen = sheen, mark = mark, title = title,
-            line1 = line1, line2 = line2, who = who, rig = Fx.rig(panel, metal, 7, 3) }
+            line1 = values[1], line2 = values[2], who = values[3], labels = labels, rules = rules, rig = Fx.rig(panel, metal, 7, 3) }
     end,
     panel_refresh = function(self)
         if not ui then return end
@@ -245,22 +263,31 @@ D = Drawer.new({
         r.cup:SetAnchor(LEFT, r.container, LEFT, 8, 0)
         r.name:ClearAnchors()
         r.name:SetAnchor(LEFT, r.container, LEFT, 36, 0)
-        r.name:SetAnchor(RIGHT, r.container, RIGHT, -64, 0)
-        r.count:SetDimensions(58, Drawer.row_h())
+        r.name:SetAnchor(RIGHT, r.container, RIGHT, -96, 0)
+        r.count:SetDimensions(88, Drawer.row_h())
+        r.box = P.hairline_box(r.container, { K.COLOR.gold[1], K.COLOR.gold[2], K.COLOR.gold[3], 0.22 }, true)
     end,
     row_fill = function(self, r, e)
         local tier = BGMeter.Standing.tier_of(e.r)
         if tier then BGMeter.UI.panel.trophy_paint(r.cup, r.cupGlass, tier) end
         r.cup:SetHidden(not tier)
         r.cupGlass:SetHidden(not tier)
-        local date = BGMeter.zenimax.api.date_string(e.e)
-        if is_open(e) then date = date .. "  |c" .. hexc(K.COLOR.gold) .. "open|r" end
-        set_text(r.name, date)
-        set_text(r.count, string.format("|c%s#%s|r", hexc(tier and tier.col or K.COLOR.text_dim), F.commas(e.r)))
+        local rank
+        if e.r > 0 then
+            rank = string.format("|c%s#%s|r", hexc(tier and tier.col or K.COLOR.text), F.commas(e.r))
+        else
+            rank = "|c" .. hexc(K.COLOR.text_dim) .. "unranked|r"
+        end
+        if is_open(e) then rank = rank .. "  |c" .. hexc(K.COLOR.gold) .. "open|r" end
+        set_text(r.name, rank)
+        set_text(r.count, "|c" .. hexc(K.COLOR.text_dim) .. BGMeter.zenimax.api.date_string(e.e) .. "|r")
         r.sel:SetHidden(view.sel ~= e)
     end,
     describe = function(self, e)
         local A = BGMeter.zenimax.api
+        if e.r <= 0 then
+            return ((e.s or 0) > 0) and string.format("Not placed on the leaderboard\n%s points", F.commas(e.s)) or "No ranked match in this period"
+        end
         return string.format("Best rank #%s with %s points\nreached %s\nlast seen at #%s", F.commas(e.r), F.commas(e.s or 0),
             A.date_string(e.t or e.e), F.commas(e.l or e.r))
     end,
