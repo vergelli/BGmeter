@@ -188,8 +188,9 @@ function P.lit_button(parent, art, size, on_click, on_hover, art_size)
     icon:SetDimensions(box, box)
     icon:SetDrawLevel(1)
     local function paint(state)
+        root.state = state
         local lit = state ~= "rest"
-        local shade = (state == "down") and TI.pressed or (lit and TI.lit or TI.rest)
+        local shade = ((state == "down") and TI.pressed or (lit and TI.lit or TI.rest)) * (root.dim or 1)
         icon:SetColor(shade, shade, shade, 1)
         icon:ClearAnchors()
         icon:SetAnchor(CENTER, root, CENTER, 0, (state == "down") and TI.sink or 0)
@@ -205,13 +206,15 @@ function P.lit_button(parent, art, size, on_click, on_hover, art_size)
         paint("rest")
         if on_hover then on_hover(root, false) end
     end)
-    root:SetHandler("OnMouseDown", function() paint("down") end)
+    root:SetHandler("OnMouseDown", function()
+        if on_click then paint("down") end
+    end)
     root:SetHandler("OnMouseUp", function(_, button, upInside)
         paint(upInside and "over" or "rest")
-        if upInside and button == MOUSE_BUTTON_INDEX_LEFT then on_click() end
+        if on_click and upInside and button == MOUSE_BUTTON_INDEX_LEFT then on_click() end
     end)
     root:SetHandler("OnEffectivelyHidden", function() paint("rest") end)
-    root.icon, root.glow, root._tex_normal = icon, glow, art .. ".dds"
+    root.icon, root.glow, root._tex_normal, root.paint = icon, glow, art .. ".dds", paint
     return root
 end
 
