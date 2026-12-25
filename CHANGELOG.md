@@ -9,6 +9,7 @@
 - Standing history: a new drawer in the Registry, second down the right edge, under Marks. One row per leaderboard period with the date it closed, a small cup and your best rank in it; the period still running is marked. Click a period and its cup takes the header, large and with its full animation, with the tier, the rank, the points, the date, your name and your server, so a picture of it says everything. It opens on your best period. A period in which you did not rank is kept too, in grey. Periods are kept since 1.1.0; earlier ones cannot be rebuilt.
 
 ### Changed
+- Match report: the grey title over the competitive standing in Your Haul is gone. It was cut short beside the large cup, and the cup and the rank already say what the block is.
 - Hover cards have a bronze frame with rounded corners, in place of the straight gold line with a red strip.
 - The last game glyphs of the window chrome are bronze: the cross that closes each window, the arrows to the newer and older match, the arrow beside the sorted column, and the badge of a familiar face in the scoreboard, which is now the masks of the Familiar faces tab.
 - Settings: every yes/no setting is a bronze switch with its green light, the same one the report uses, in place of a text button that read ON or OFF.

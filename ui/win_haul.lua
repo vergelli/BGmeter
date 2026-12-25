@@ -380,7 +380,6 @@ local function build_haul(win)
     p.sep:SetDimensions(INNER, 1)
 
     p.standHeading = P.label(p.container, S.FONT.small, K.COLOR.text_dim)
-    p.standHeading:SetText("COMPETITIVE STANDING")
     p.standHeading:SetAnchor(TOPLEFT, p.sep, BOTTOMLEFT, 0, 8)
     p.standHeading:SetDimensions(INNER, 16)
     p.standHeading:SetHorizontalAlignment(TEXT_ALIGN_CENTER)
@@ -714,7 +713,7 @@ function SEC.haul(m, animate)
         return
     end
     hide_all(standControls, false)
-    p.standHeading:SetText("COMPETITIVE STANDING")
+    p.standHeading:SetText("")
 
     local st = m.standing
     if not st then
