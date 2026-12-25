@@ -9,6 +9,7 @@
 - Match report: on a rated match the cup of your competitive standing is large and animated, at the left of its block in Your Haul, with the rank and the points beside it. It is the screen players share most.
 - Registry: the large cup in the middle of the header is gone. The large cup now lives in the Standing history, and a click on the cup of your competitive standing opens it.
 - Registry: the tabs on its right edge are bronze objects now, each with its own outline (a star in a wreath, an arena, two masks, a cup, a chest, a scroll with a quill), in place of the round stone medallions. They carry a soft shadow so they read over any landscape, light up in green as before, and hang a little further out, clear of the list's border.
+- Share of the fight: the two switches on the chart's bar are bronze now, the same metal as the Registry's tabs. The green light and the sliding knob work as before.
 
 ## [1.1.0] - 2026-12-24
 
