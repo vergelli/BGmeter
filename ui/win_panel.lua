@@ -522,6 +522,16 @@ end
 
 local QUEST_DIM = 0.42
 
+local function objective_line(text, cur, max)
+    local plain = tostring(text or ""):gsub("|c%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("[%s\194\160]+$", "")
+    local a, b = plain:match("(%d[%d%.,]*)%D+(%d[%d%.,]*)%D*$")
+    if a then
+        a, b = a:gsub("[%.,]", ""), b:gsub("[%.,]", "")
+        if tonumber(a) == cur and tonumber(b) == max then return plain end
+    end
+    return string.format("%s: %d / %d", plain, cur, max)
+end
+
 local function refresh_quest()
     local st = stats.quest
     local Quests = BGMeter.Quests
@@ -548,8 +558,7 @@ local function refresh_quest()
     elseif q.max then
         set_text(st.label, string.format("%s %d/%d", kind, q.cur, q.max))
         S.color(st.label, K.COLOR.text)
-        local count = string.format("%d / %d", q.cur, q.max)
-        lines[2] = q.text:find(count, 1, true) and q.text or (q.text .. ": " .. count)
+        lines[2] = objective_line(q.text, q.cur, q.max)
     else
         set_text(st.label, kind .. " held")
         S.color(st.label, K.COLOR.text)
