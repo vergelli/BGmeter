@@ -180,16 +180,8 @@ local function make_row(i)
         if U.card_hide then U.card_hide() end
     end)
 
-    r.container:SetHandler("OnMouseEnter", function()
-        r.highlight:SetHidden(false)
-        if r.tip and U.card_show then
-            U.card_show(r.container, BOTTOM, r.tip)
-        end
-    end)
-    r.container:SetHandler("OnMouseExit", function()
-        r.highlight:SetHidden(true)
-        if U.card_hide then U.card_hide() end
-    end)
+    r.container:SetHandler("OnMouseEnter", function() r.highlight:SetHidden(false) end)
+    r.container:SetHandler("OnMouseExit", function() r.highlight:SetHidden(true) end)
     r.container:SetHandler("OnMouseUp", function(_, _, upInside)
         if upInside and r.index then
             Sound.play("match")
@@ -573,14 +565,6 @@ function M.refresh()
             set_text(r.mode, mode_tag(m))
             local lr = BGMeter.Match.local_row(m)
             set_text(r.kda, lr and string.format("|c%s%d|r/%d/%d", U.hexc(K.COLOR.you), lr.kills or 0, lr.deaths or 0, lr.assists or 0) or "")
-            local score = m.result or ""
-            if m.teams and #m.teams >= 2 then
-                score = string.format("%s  %d - %d", m.result or "", m.teams[1].score or 0, m.teams[2].score or 0)
-            end
-            r.tip = string.format("%s\n%s%s", clean(m.name) or "Battleground", score,
-                lr and string.format("\nyou  %d/%d/%d  ·  %s dmg  ·  %s heal",
-                    lr.kills or 0, lr.deaths or 0, lr.assists or 0,
-                    F.abbrev(lr.damage or 0), F.abbrev(lr.healing or 0)) or "")
             r.m, r._pinned = m, pinned
         end
         S.color(r.name, (BGMeter.UI.window.current() == idx and not BGMeter.UI.window.is_hidden()) and K.COLOR.you or K.COLOR.text)
