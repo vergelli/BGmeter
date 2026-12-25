@@ -29,7 +29,6 @@ A.get_bg_num_teams   = GetBattlegroundNumTeams
 A.get_local_team     = function() return GetUnitBattlegroundTeam("player") end
 A.get_result_for_team = GetBattlegroundResultForTeam
 A.get_num_rounds     = GetBattlegroundNumRounds
-A.get_round_result   = GetCurrentBattlegroundRoundResult
 A.get_rounds_won     = GetCurrentBattlegroundRoundsWonByTeam
 A.get_team_score     = GetCurrentBattlegroundScore
 A.get_team_icon      = function(team)
@@ -59,7 +58,6 @@ A.get_entry_cumulative     = GetBattlegroundCumulativeScoreForScoreboardEntryByT
 
 A.get_next_entry_medal     = GetNextScoreboardEntryMedalId
 A.get_entry_medal_count    = GetScoreboardEntryNumEarnedMedalsById
-A.get_medal_info           = GetMedalInfo
 A.gen_cumulative_medals    = GenerateCumulativeMedalInfoForScoreboardEntry
 A.get_next_cumulative_medal = GetNextBattlegroundCumulativeMedalId
 A.get_cumulative_medal_count = GetBattlegroundCumulativeNumEarnedMedalsById

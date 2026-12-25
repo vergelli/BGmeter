@@ -668,7 +668,6 @@ function SEC.balance(b, bal, sur, bal_h, bal_off, ex)
     b.balScore:SetText(tostring(bal.score))
     S.color(b.balScore, bc)
     b.balIcon:SetHidden(false)
-    local decided = bal.leaderChanged and ("decided at " .. F.duration(bal.decidedMs)) or "lead never changed"
     local mx = math.floor(b.balScaleW * bal.score / 100 + 0.5)
     b.balMarkX = mx
     b.balMark:ClearAnchors()

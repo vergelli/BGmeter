@@ -20,13 +20,11 @@ W.built = false
 W.current_index = 1
 W.on_hud = true
 
-local ICON_STAR  = "EsoUI/Art/Collections/favorite_starOnly.dds"
 local ICON_SORTUP = "bgmeter/assets/scroll/up.dds"
 local ICON_SORTDN = "bgmeter/assets/scroll/down.dds"
 
 local TX = {
     close  = { n = "bgmeter/assets/registry/delete.dds", p = "bgmeter/assets/registry/delete.dds", o = "bgmeter/assets/registry/delete.dds", own = true },
-    gear   = { n = "EsoUI/Art/MenuBar/menuBar_mainMenu_over.dds", p = "EsoUI/Art/MenuBar/menuBar_mainMenu_down.dds", o = "EsoUI/Art/MenuBar/menuBar_mainMenu_over.dds" },
     prev   = { n = "bgmeter/assets/registry/prev.dds", p = "bgmeter/assets/registry/prev.dds", o = "bgmeter/assets/registry/prev.dds", own = true },
     nextb  = { n = "bgmeter/assets/registry/next.dds", p = "bgmeter/assets/registry/next.dds", o = "bgmeter/assets/registry/next.dds", own = true },
     satchel = { n = "EsoUI/Art/Help/help_tabIcon_itemAssistance_up.dds", p = "EsoUI/Art/Help/help_tabIcon_itemAssistance_down.dds", o = "EsoUI/Art/Help/help_tabIcon_itemAssistance_over.dds" },
@@ -111,11 +109,6 @@ local MAP_ART_BY_ID = {
 
 local function set_text(label, text) if label then label:SetText(text or "") end end
 
-local function make_clickable(control, fn)
-    control:SetMouseEnabled(true)
-    control:SetHandler("OnMouseUp", function(_, _, upInside) if upInside then fn() end end)
-end
-
 local card = nil
 
 local CARD_EDGE = "bgmeter/assets/card_edge.dds"
@@ -189,19 +182,15 @@ function W.tip_dynamic(control)
 end
 function W.tip_static(control, text) W.tips[control] = text; W.tip_dynamic(control) end
 
-local function mk_button(parent, tx, size, onclick, tipText)
+local function mk_button(parent, tx, size, onclick)
     local b = P.button(parent, tx.n, tx.p, tx.o)
     b._tex_normal = tx.n
     b:SetDimensions(size, size)
     b:SetHandler("OnClicked", function() onclick() end)
-    if tipText then
-        b:SetHandler("OnMouseEnter", function() if U.card_show then U.card_show(b, BOTTOM, tipText) end end)
-        b:SetHandler("OnMouseExit", function() if U.card_hide then U.card_hide() end end)
-    end
     return b
 end
 
-local function mk_plate_button(parent, tx, size, onclick, tipText)
+local function mk_plate_button(parent, tx, size, onclick)
     local plate = P.icon(parent, P.BUTTON_SQ_TEX.up)
     plate:SetDimensions(size, size)
     plate:SetDrawLevel(1)
@@ -212,29 +201,19 @@ local function mk_plate_button(parent, tx, size, onclick, tipText)
     b:SetAnchor(CENTER, plate, CENTER, 0, 0)
     b:SetDrawLevel(2)
     b:SetHandler("OnClicked", function() onclick() end)
-    b:SetHandler("OnMouseEnter", function()
-        plate:SetTexture(P.BUTTON_SQ_TEX.over)
-        if tipText and U.card_show then U.card_show(plate, BOTTOM, tipText) end
-    end)
-    b:SetHandler("OnMouseExit", function()
-        plate:SetTexture(P.BUTTON_SQ_TEX.up)
-        if U.card_hide then U.card_hide() end
-    end)
+    b:SetHandler("OnMouseEnter", function() plate:SetTexture(P.BUTTON_SQ_TEX.over) end)
+    b:SetHandler("OnMouseExit", function() plate:SetTexture(P.BUTTON_SQ_TEX.up) end)
     b:SetHandler("OnMouseDown", function() plate:SetTexture(P.BUTTON_SQ_TEX.down) end)
     b:SetHandler("OnMouseUp", function() plate:SetTexture(P.BUTTON_SQ_TEX.over) end)
     plate.btn = b
     return plate
 end
 
-local function mk_text_button(parent, label, w, h, onclick, tipText, silver)
+local function mk_text_button(parent, label, w, h, onclick, silver)
     local b = P.gold_button(parent, label)
     b:SetDimensions(w, h)
     if silver then P.button_text_silver(b, S.FONT.small) end
     b:SetHandler("OnClicked", function() onclick() end)
-    if tipText then
-        b:SetHandler("OnMouseEnter", function() if U.card_show then U.card_show(b, BOTTOM, tipText) end end)
-        b:SetHandler("OnMouseExit", function() if U.card_hide then U.card_hide() end end)
-    end
     return b
 end
 
@@ -472,11 +451,9 @@ local SEC = {}
 U.W = W
 U.SEC = SEC
 U.TX = TX
-U.ICON_STAR = ICON_STAR
 U.ICON_SORTUP = ICON_SORTUP
 U.ICON_SORTDN = ICON_SORTDN
 U.set_text = set_text
-U.make_clickable = make_clickable
 U.mk_button = mk_button
 U.mk_plate_button = mk_plate_button
 U.mk_text_button = mk_text_button

@@ -5,7 +5,7 @@ BGMeter.UI = BGMeter.UI or {}
 local U = BGMeter.UI._win
 local W = U.W
 local TX = U.TX
-local set_text, mk_button, team_name, hexc = U.set_text, U.mk_button, U.team_name, U.hexc
+local set_text, hexc = U.set_text, U.hexc
 
 local K = BGMeter.Constants
 local L = BGMeter.Constants.LAYOUT
@@ -597,7 +597,7 @@ local function scaled(series, upto, smooth, sub)
         local x, y = series.x[i] or 0, series.y[i] or 0
         if x > 0 or y > 0 then m = m + 1; px[m], py[m] = x, y end
     end
-    local n = 0
+    local n
     if smooth and m >= 3 then
         local sx, sy, sn = BGMeter.Match.geo_spline(px, py, m, sub or 3, SCR.sx, SCR.sy)
         for i = 1, sn do xs[i], ys[i] = mx(sx[i]), mx(sy[i]) end

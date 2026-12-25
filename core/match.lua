@@ -140,7 +140,7 @@ function Match.flag_lanes(m, tspan)
     if not ob or not ob.t or #ob.t == 0 or not ob.list or #ob.list == 0 then return nil end
     local CZ = BGMeter.zenimax.constants
     local packed = #ob.list > 4
-    local episodes, cur_ep, seen = {}, {}, {}
+    local episodes, cur_ep = {}, {}
 
     local function close_seg(ep, t1)
         if ep.cur ~= nil and t1 > ep.t0 then
@@ -169,7 +169,6 @@ function Match.flag_lanes(m, tspan)
                        segs = {}, ticks = {}, cur = 0, t0 = t, w0 = t, w1 = nil }
                 episodes[#episodes + 1] = ep
                 cur_ep[li] = ep
-                seen[li] = true
             end
             if ep and evl == "initial" then
                 if own ~= ep.cur then
