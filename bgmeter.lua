@@ -504,6 +504,8 @@ local function on_slash(args)
         Log.say("perf counters reset")
     elseif args:find("^probe area") == 1 then
         BGMeter.UI.export.show_text(table.concat(BGMeter.UI._win.W.presence_probe(args:match("^probe area%s*(.*)$")), "\n"))
+    elseif args:find("^probe quests") == 1 then
+        BGMeter.UI.export.show_text(table.concat(BGMeter.Quests.probe(), "\n"))
     elseif args:find("^probe model") == 1 then
         BGMeter.UI.export.show_text(table.concat(BGMeter.UI._win.W.model_probe(), "\n"))
     elseif args:find("^probe memory") == 1 then

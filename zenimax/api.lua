@@ -67,6 +67,15 @@ A.get_currency       = GetCurrencyAmount
 A.get_currency_icon  = GetCurrencyKeyboardIcon
 A.get_currency_name  = GetCurrencyName
 
+A.quest_valid      = IsValidQuestIndex
+A.quest_type       = GetJournalQuestType
+A.quest_repeat     = GetJournalQuestRepeatType
+A.quest_name       = GetJournalQuestName
+A.quest_ready      = GetJournalQuestIsComplete
+A.quest_steps      = GetJournalQuestNumSteps
+A.quest_conditions = GetJournalQuestNumConditions
+A.quest_condition  = GetJournalQuestConditionInfo
+
 local JERALL_GLOBALS = { "CURT_JERALL_MARKS", "CURT_JERALL_PASS_MARKS", "CURT_JERALL_MARK", "CURT_VENGEANCE_MARKS" }
 local jerall_type = nil
 A.jerall_currency = function()

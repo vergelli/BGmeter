@@ -551,6 +551,42 @@ local function refresh_balance()
     st.tip = table.concat(lines, "\n")
 end
 
+local QUEST_DIM = 0.42
+
+local function refresh_quest()
+    local st = stats.quest
+    local Quests = BGMeter.Quests
+    if not (st and Quests) then return end
+    if same(st, Quests.rev()) then return end
+    local q = Quests.first()
+    st.icon:SetTexture(BGMeter.Icons.QUEST)
+    if not q then
+        st.icon:SetColor(QUEST_DIM, QUEST_DIM, QUEST_DIM, 1)
+        st.icon:SetDesaturation(0.7)
+        set_text(st.label, "no daily")
+        S.color(st.label, K.COLOR.text_dim)
+        st.tip = "No battleground daily quest in your journal"
+        return
+    end
+    st.icon:SetColor(1, 1, 1, 1)
+    st.icon:SetDesaturation(0)
+    local kind = q.daily and "daily" or "quest"
+    local lines = { q.name }
+    if q.ready then
+        set_text(st.label, kind .. ": hand in")
+        S.color(st.label, K.COLOR.heal)
+        lines[2] = "Ready to hand in"
+    elseif q.max then
+        set_text(st.label, string.format("%s %d/%d", kind, q.cur, q.max))
+        S.color(st.label, K.COLOR.text)
+        lines[2] = string.format("%s: %d / %d", q.text, q.cur, q.max)
+    else
+        set_text(st.label, kind .. " held")
+        S.color(st.label, K.COLOR.text)
+    end
+    st.tip = table.concat(lines, "\n")
+end
+
 function Panel.refresh()
     if not stats then return end
     refresh_ava()
@@ -559,6 +595,7 @@ function Panel.refresh()
     refresh_currencies()
     refresh_session()
     refresh_balance()
+    refresh_quest()
 end
 
 local function make_stat(pw, rowi, right, withIcon, withBar, link)
@@ -643,6 +680,7 @@ function Panel.build(pw, opts)
         jerall  = make_stat(pw, 2, true, true),
         session = make_stat(pw, 3, true, false),
         balance = make_stat(pw, opts.session_y and 3 or 4, true, true),
+        quest   = make_stat(pw, opts.session_y and 4 or 5, true, true),
     }
     stats.stand.c:SetHandler("OnMouseUp", function(_, _, upInside)
         local history = BGMeter.UI.periods

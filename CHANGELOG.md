@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- Registry: a row for the battleground daily quest, at the right under the balance. A bronze badge is lit while a battleground daily is in your journal, with its progress beside it (daily 2/5) and "hand in" once it is finished; with none it is dimmed and says "no daily". The card names the quest and its objective, and the row follows the journal without a reload.
 - Standing history: a new drawer in the Registry, under Familiar faces. One row per leaderboard period with the date it closed, a small cup and your best rank in it; the period still running is marked. Click a period and its cup takes the header, large and with its full animation, with the tier, the rank, the points, the date, your name and your server, so a picture of it says everything. It opens on your best period. A period in which you did not rank is kept too, in grey. Periods are kept since 1.1.0; earlier ones cannot be rebuilt.
 
 ### Changed
