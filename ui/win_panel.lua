@@ -416,7 +416,6 @@ local function refresh_currencies()
     if not same(st, ap) then
         if st.icon then st.icon:SetTexture(A.get_currency_icon(C.CURT_ALLIANCE_POINTS) or "") end
         set_text(st.label, F.commas(ap))
-        st.tip = "Alliance Points"
     end
 
     local JM = A.jerall_currency and A.jerall_currency() or nil
