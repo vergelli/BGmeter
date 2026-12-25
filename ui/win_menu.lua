@@ -3,7 +3,7 @@ local BGMeter = BGMeter
 
 local U = BGMeter.UI._win
 local W = U.W
-local set_text, mk_button = U.set_text, U.mk_button
+local set_text = U.set_text
 local TX = U.TX
 
 local K = BGMeter.Constants
@@ -28,6 +28,8 @@ local MENU_ART_ALPHA = 0.30
 local MENU_W = 490
 local MENU_H = 496
 local ROW_H = 28
+local ROW_ART = "bgmeter/assets/registry/"
+local ROW_BTN, ROW_BTN_ART, UNPINNED_DIM = 16, 22, 0.62
 local HEAD_H = 46
 local PANEL_H = 128
 local QUEUE_H = 36
@@ -166,19 +168,24 @@ local function make_row(i)
     r.delArm:SetAnchor(RIGHT, r.container, RIGHT, -3, 0)
     r.delArm:SetHidden(true)
 
-    r.del = mk_button(r.container, TX.close, 14, function()
-        M.request_delete(r.index)
-    end, "Delete this match\nClick twice")
-    r.del:SetAnchor(RIGHT, r.container, RIGHT, -6, 0)
+    r.del = P.lit_button(r.container, ROW_ART .. "delete", ROW_BTN, function() M.request_delete(r.index) end, function(b, over)
+        if over then
+            if U.card_show then U.card_show(b, BOTTOM, "Delete this match\nClick twice") end
+        elseif U.card_hide then
+            U.card_hide()
+        end
+    end, ROW_BTN_ART)
+    r.del.glow_color = K.COLOR.accent
+    r.del:SetAnchor(RIGHT, r.container, RIGHT, -5, 0)
 
-    r.lock = mk_button(r.container, TX.unlock, 14, function() M.toggle_pin(r.index) end)
+    r.lock = P.lit_button(r.container, ROW_ART .. "unlock", ROW_BTN, function() M.toggle_pin(r.index) end, function(b, over)
+        if over then
+            if r.lockTip and U.card_show then U.card_show(b, BOTTOM, r.lockTip) end
+        elseif U.card_hide then
+            U.card_hide()
+        end
+    end, ROW_BTN_ART)
     r.lock:SetAnchor(RIGHT, r.container, RIGHT, -24, 0)
-    r.lock:SetHandler("OnMouseEnter", function(b)
-        if r.lockTip and U.card_show then U.card_show(b, BOTTOM, r.lockTip) end
-    end)
-    r.lock:SetHandler("OnMouseExit", function()
-        if U.card_hide then U.card_hide() end
-    end)
 
     r.container:SetHandler("OnMouseEnter", function() r.highlight:SetHidden(false) end)
     r.container:SetHandler("OnMouseExit", function() r.highlight:SetHidden(true) end)
@@ -552,12 +559,9 @@ function M.refresh()
         r.name:SetWidth(math.max(72, roww - 250))
         local pinned = m.pinned and true or false
         if r.m ~= m or r._pinned ~= pinned then
-            local tx = pinned and TX.lock or TX.unlock
-            r.lock:SetNormalTexture(tx.n)
-            r.lock:SetPressedTexture(tx.p)
-            r.lock:SetMouseOverTexture(tx.o)
-            r.lock._tex_normal = tx.n
-            r.lock:SetAlpha(pinned and 1 or 0.55)
+            P.lit_button_art(r.lock, ROW_ART .. (pinned and "lock" or "unlock"))
+            r.lock.dim = pinned and 1 or UNPINNED_DIM
+            r.lock.paint(r.lock.state)
             r.lockTip = pinned and "Saved: never pruned\nClick to release it"
                 or string.format("Save this match\nKept outside the %d cap, charts and all", BGMeter.History.PIN_CAP)
             P.set_rect_color(r.pip, result_color(m.result))
