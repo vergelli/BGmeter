@@ -367,17 +367,12 @@ local function build()
     P.frame_thin(panel.inset):SetAnchorFill(panel.inset)
 
     panel.scroll = {}
-    local ac = K.COLOR.accent
-    local up = P.button(panel.inset, "EsoUI/Art/Buttons/scrollbox_upArrow_up.dds", "EsoUI/Art/Buttons/scrollbox_upArrow_down.dds", "EsoUI/Art/Buttons/scrollbox_upArrow_over.dds")
-    up:SetDimensions(ARROW, ARROW)
+    local up = P.scroll_arrow(panel.inset, "up", ARROW, function() M.scroll_to(offset - 1) end)
     up:SetAnchor(TOPRIGHT, panel.inset, TOPRIGHT, 0, 4)
-    up:SetHandler("OnClicked", function() M.scroll_to(offset - 1) end)
     up:SetHidden(true)
     panel.scroll.up = up
-    local down = P.button(panel.inset, "EsoUI/Art/Buttons/scrollbox_downArrow_up.dds", "EsoUI/Art/Buttons/scrollbox_downArrow_down.dds", "EsoUI/Art/Buttons/scrollbox_downArrow_over.dds")
-    down:SetDimensions(ARROW, ARROW)
+    local down = P.scroll_arrow(panel.inset, "down", ARROW, function() M.scroll_to(offset + 1) end)
     down:SetAnchor(BOTTOMRIGHT, panel.inset, BOTTOMRIGHT, 0, -4)
-    down:SetHandler("OnClicked", function() M.scroll_to(offset + 1) end)
     down:SetHidden(true)
     panel.scroll.down = down
     local track = BGMeter.zenimax.ui.create_control(nil, panel.inset, CT_CONTROL)
@@ -391,18 +386,16 @@ local function build()
         if upInside then M.on_track_click() end
     end)
     panel.scroll.track = track
-    panel.scroll.trackBg = P.rect(track, { ac[1], ac[2], ac[3], 0.12 })
-    panel.scroll.trackBg:SetAnchorFill(track)
+    panel.scroll.trackBg = P.scroll_track(track)
     local thumb = BGMeter.zenimax.ui.create_control(nil, track, CT_CONTROL)
     thumb:SetAnchor(TOPLEFT, track, TOPLEFT, 0, 0)
     thumb:SetWidth(SCROLL_W)
     thumb:SetMouseEnabled(true)
-    local thumbTex = P.rect(thumb, { ac[1], ac[2], ac[3], 0.55 })
-    thumbTex:SetAnchorFill(thumb)
+    local thumbTex = P.scroll_thumb(thumb)
     thumb:SetHandler("OnMouseDown", function() M.on_thumb_down() end)
     thumb:SetHandler("OnMouseUp", function() M.on_thumb_up() end)
-    thumb:SetHandler("OnMouseEnter", function() if not drag.on then P.set_rect_color(thumbTex, { ac[1], ac[2], ac[3], 0.85 }) end end)
-    thumb:SetHandler("OnMouseExit", function() if not drag.on then P.set_rect_color(thumbTex, { ac[1], ac[2], ac[3], 0.55 }) end end)
+    thumb:SetHandler("OnMouseEnter", function() if not drag.on then P.scroll_thumb_state(thumbTex, "over") end end)
+    thumb:SetHandler("OnMouseExit", function() if not drag.on then P.scroll_thumb_state(thumbTex, "rest") end end)
     panel.scroll.thumb = thumb
     panel.scroll.thumbTex = thumbTex
 
@@ -506,8 +499,7 @@ end
 function M.on_thumb_down()
     local _, my = BGMeter.zenimax.api.get_ui_mouse()
     drag.on, drag.y0, drag.off0 = true, my or 0, offset
-    local ac = K.COLOR.accent
-    P.set_rect_color(panel.scroll.thumbTex, { ac[1], ac[2], ac[3], 0.95 })
+    P.scroll_thumb_state(panel.scroll.thumbTex, "drag")
     panel.win:SetHandler("OnUpdate", drag_update)
 end
 
@@ -515,8 +507,7 @@ function M.on_thumb_up()
     if not drag.on then return end
     drag.on = false
     panel.win:SetHandler("OnUpdate", nil)
-    local ac = K.COLOR.accent
-    P.set_rect_color(panel.scroll.thumbTex, { ac[1], ac[2], ac[3], 0.55 })
+    P.scroll_thumb_state(panel.scroll.thumbTex, "rest")
 end
 
 function M.scroll_controls() return panel and panel.scroll end

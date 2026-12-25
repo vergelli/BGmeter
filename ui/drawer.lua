@@ -248,8 +248,7 @@ end
 function Drawer:on_thumb_down()
     local _, my = BGMeter.zenimax.api.get_ui_mouse()
     self.drag.on, self.drag.y0, self.drag.off0 = true, my or 0, self.offset
-    local ac = K.COLOR.accent
-    P.set_rect_color(self.drawer.scroll.thumbTex, { ac[1], ac[2], ac[3], 0.95 })
+    P.scroll_thumb_state(self.drawer.scroll.thumbTex, "drag")
     BGMeter.zenimax.events.register_update(self.drag_name, 16, function() self:drag_update() end)
 end
 
@@ -257,8 +256,7 @@ function Drawer:on_thumb_up()
     if not self.drag.on then return end
     self.drag.on = false
     BGMeter.zenimax.events.unregister_update(self.drag_name)
-    local ac = K.COLOR.accent
-    P.set_rect_color(self.drawer.scroll.thumbTex, { ac[1], ac[2], ac[3], 0.55 })
+    P.scroll_thumb_state(self.drawer.scroll.thumbTex, "rest")
 end
 
 function Drawer:drag_active() return self.drag.on end
@@ -519,17 +517,12 @@ function Drawer:init(pw)
     drawer.list:SetMouseEnabled(false)
 
     drawer.scroll = {}
-    local ac = K.COLOR.accent
-    local up = P.button(d, "EsoUI/Art/Buttons/scrollbox_upArrow_up.dds", "EsoUI/Art/Buttons/scrollbox_upArrow_down.dds", "EsoUI/Art/Buttons/scrollbox_upArrow_over.dds")
-    up:SetDimensions(ARROW, ARROW)
+    local up = P.scroll_arrow(d, "up", ARROW, function() self:scroll(1) end)
     up:SetAnchor(TOPRIGHT, d, TOPRIGHT, -(PAD - 4), list_top - 2)
-    up:SetHandler("OnClicked", function() self:scroll(1) end)
     up:SetHidden(true)
     drawer.scroll.up = up
-    local down = P.button(d, "EsoUI/Art/Buttons/scrollbox_downArrow_up.dds", "EsoUI/Art/Buttons/scrollbox_downArrow_down.dds", "EsoUI/Art/Buttons/scrollbox_downArrow_over.dds")
-    down:SetDimensions(ARROW, ARROW)
+    local down = P.scroll_arrow(d, "down", ARROW, function() self:scroll(-1) end)
     down:SetAnchor(BOTTOMRIGHT, d, BOTTOMRIGHT, -(PAD - 4), -(foot_h - 2))
-    down:SetHandler("OnClicked", function() self:scroll(-1) end)
     down:SetHidden(true)
     drawer.scroll.down = down
     local track = BGMeter.zenimax.ui.create_control(nil, d, CT_CONTROL)
@@ -543,18 +536,16 @@ function Drawer:init(pw)
         if upInside then self:on_track_click() end
     end)
     drawer.scroll.track = track
-    drawer.scroll.trackBg = P.rect(track, { ac[1], ac[2], ac[3], 0.12 })
-    drawer.scroll.trackBg:SetAnchorFill(track)
+    drawer.scroll.trackBg = P.scroll_track(track)
     local thumb = BGMeter.zenimax.ui.create_control(nil, track, CT_CONTROL)
     thumb:SetAnchor(TOPLEFT, track, TOPLEFT, 0, 0)
     thumb:SetWidth(SCROLL_W)
     thumb:SetMouseEnabled(true)
-    local thumbTex = P.rect(thumb, { ac[1], ac[2], ac[3], 0.55 })
-    thumbTex:SetAnchorFill(thumb)
+    local thumbTex = P.scroll_thumb(thumb)
     thumb:SetHandler("OnMouseDown", function() self:on_thumb_down() end)
     thumb:SetHandler("OnMouseUp", function() self:on_thumb_up() end)
-    thumb:SetHandler("OnMouseEnter", function() if not self.drag.on then P.set_rect_color(thumbTex, { ac[1], ac[2], ac[3], 0.85 }) end end)
-    thumb:SetHandler("OnMouseExit", function() if not self.drag.on then P.set_rect_color(thumbTex, { ac[1], ac[2], ac[3], 0.55 }) end end)
+    thumb:SetHandler("OnMouseEnter", function() if not self.drag.on then P.scroll_thumb_state(thumbTex, "over") end end)
+    thumb:SetHandler("OnMouseExit", function() if not self.drag.on then P.scroll_thumb_state(thumbTex, "rest") end end)
     drawer.scroll.thumb = thumb
     drawer.scroll.thumbTex = thumbTex
 
