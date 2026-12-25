@@ -112,7 +112,7 @@ end
 
 local function note_period(cur)
     local sv = BGMeter.zenimax.savedvars.get()
-    if not sv or cur.rank <= 0 then return end
+    if not sv then return end
     local ends, now, reopens = period_end()
     if not ends then return end
     local list = sv.standingPeriods

@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Added
-- Standing history: a new drawer in the Registry, under Familiar faces. One row per leaderboard period with the date it closed, a small cup and your best rank in it; the period still running is marked. Click a period and its cup takes the header, large and with its full animation, with the tier, the rank, the points, the date, your name and your server, so a picture of it says everything. It opens on your best period. Periods are kept since 1.1.0; earlier ones cannot be rebuilt.
+- Standing history: a new drawer in the Registry, under Familiar faces. One row per leaderboard period with the date it closed, a small cup and your best rank in it; the period still running is marked. Click a period and its cup takes the header, large and with its full animation, with the tier, the rank, the points, the date, your name and your server, so a picture of it says everything. It opens on your best period. A period in which you did not rank is kept too, in grey. Periods are kept since 1.1.0; earlier ones cannot be rebuilt.
 
 ## [1.1.0] - 2026-12-24
 
