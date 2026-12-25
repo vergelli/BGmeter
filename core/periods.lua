@@ -16,7 +16,19 @@ function Periods.same(a, b)
     return a ~= nil and b ~= nil and math.abs(a - b) <= Periods.GRAIN_S
 end
 
-function Periods.note(list, ends, now, rank, score)
+function Periods.reopens(now, left, next_start)
+    if not (now and left and next_start and left > 0 and next_start > left) then return nil end
+    local grain = Periods.GRAIN_S
+    return math.floor((now + next_start) / grain + 0.5) * grain
+end
+
+function Periods.state(left, next_start)
+    if left and left > 0 then return "open" end
+    if next_start and next_start > 0 then return "closed" end
+    return "unknown"
+end
+
+function Periods.note(list, ends, now, rank, score, reopens)
     if not ends or not rank or rank <= 0 then return nil end
     local e = list[#list]
     if not e or not Periods.same(e.e, ends) then
@@ -27,6 +39,7 @@ function Periods.note(list, ends, now, rank, score)
         e.r, e.s, e.t = rank, score, now
     end
     e.l = rank
+    if reopens then e.n = reopens end
     return e
 end
 
