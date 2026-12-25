@@ -502,7 +502,7 @@ local function refresh_balance()
     end
     st.c:SetHidden(false)
     if st.icon then
-        st.icon:SetTexture(BGMeter.Icons.BALANCE_BRONZE)
+        st.icon:SetTexture(BGMeter.Icons.BALANCE)
         st.icon:SetColor(1, 1, 1, 1)
     end
     local score = math.floor(recent + 0.5)
