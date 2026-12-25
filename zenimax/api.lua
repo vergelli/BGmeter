@@ -16,6 +16,7 @@ A.get_ui_mouse = GetUIMousePosition
 A.get_ui_scale = GetUIGlobalScale
 A.get_world_name = GetWorldName
 A.date_string = GetDateStringFromTimestamp
+A.start_chat = StartChatInput
 
 A.get_bg_id          = GetCurrentBattlegroundId
 A.get_bg_state       = GetCurrentBattlegroundState

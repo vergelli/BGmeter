@@ -98,9 +98,20 @@ local function show_cup(shown)
     ui.metal:SetHidden(not shown)
 end
 
+local function share_text(e, tier)
+    local parts = { "BGmeter", "Battlegrounds standing" }
+    parts[#parts + 1] = (e.r > 0) and ("rank #" .. F.commas(e.r)) or "not placed"
+    if (e.s or 0) > 0 then parts[#parts + 1] = F.commas(e.s) .. " points" end
+    if tier then parts[#parts + 1] = (tier.word:gsub("!", "")) .. " cup" end
+    parts[#parts + 1] = (is_open(e) and "period in progress, closes " or "period closed ") .. BGMeter.zenimax.api.date_string(e.e)
+    return table.concat(parts, "  ·  ")
+end
+
 local function paint(e)
     stop_fx()
     view.tier = nil
+    view.share = nil
+    ui.share:SetHidden(e == nil)
     if not e then
         show_cup(false)
         set_text(ui.title, "NO PERIOD YET")
@@ -137,6 +148,7 @@ local function paint(e)
     set_text(ui.line2, (is_open(e) and "in progress  ·  closes " or "closed ") .. A.date_string(e.e))
     set_text(ui.who, string.format("%s  ·  %s", A.get_display_name(), A.get_world_name()))
     view.tier = tier
+    view.share = share_text(e, tier)
     if tier and Prefs.get("animate") then start_fx(tier) end
 end
 
@@ -240,7 +252,17 @@ D = Drawer.new({
             U.clamp_line(value)
             labels[i], values[i] = label, value
         end
-        ui = { root = panel, glow = glow, glass = glass, metal = metal, sheen = sheen, mark = mark, title = title,
+        local share = P.lit_button(panel, "bgmeter/assets/registry/share", 26, function()
+            if view.share then BGMeter.zenimax.api.start_chat(view.share) end
+        end, function(c, over)
+            if over then
+                if U.card_show then U.card_show(c, BOTTOM, "Share this period in chat\nIt fills the chat box: you choose the channel and send it") end
+            elseif U.card_hide then
+                U.card_hide()
+            end
+        end, 34)
+        share:SetAnchor(TOPRIGHT, panel, TOPRIGHT, 2, 140)
+        ui = { root = panel, glow = glow, glass = glass, metal = metal, sheen = sheen, mark = mark, title = title, share = share,
             line1 = values[1], line2 = values[2], who = values[3], labels = labels, rules = rules, rig = Fx.rig(panel, metal, 7, 3) }
     end,
     panel_refresh = function(self)
