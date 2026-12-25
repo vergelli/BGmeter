@@ -134,7 +134,7 @@ local function paint(e)
     else
         set_text(ui.line1, "no ranked match")
     end
-    set_text(ui.line2, (is_open(e) and "closes " or "closed ") .. A.date_string(e.e))
+    set_text(ui.line2, (is_open(e) and "in progress  ·  closes " or "closed ") .. A.date_string(e.e))
     set_text(ui.who, string.format("%s  ·  %s", A.get_display_name(), A.get_world_name()))
     view.tier = tier
     if tier and Prefs.get("animate") then start_fx(tier) end
@@ -279,7 +279,6 @@ D = Drawer.new({
         else
             rank = "|c" .. hexc(K.COLOR.text_dim) .. "unranked|r"
         end
-        if is_open(e) then rank = rank .. "  |c" .. hexc(K.COLOR.gold) .. "open|r" end
         set_text(r.name, rank)
         set_text(r.count, "|c" .. hexc(K.COLOR.text_dim) .. BGMeter.zenimax.api.date_string(e.e) .. "|r")
         r.sel:SetHidden(view.sel ~= e)
