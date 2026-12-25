@@ -524,6 +524,8 @@ local function on_slash(args)
         BGMeter.Standing.celebrate(tonumber(args:match("(%d+)")) or 87)
     elseif args == "trophy" then
         BGMeter.UI.menu.demo_trophy()
+    elseif args == "periods" then
+        Log.say(BGMeter.UI.periods.demo() and "standing history: made-up periods shown" or "standing history: real periods restored")
     elseif args == "tierup" then
         BGMeter.UI.tierup.demo()
     else
