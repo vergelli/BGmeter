@@ -41,6 +41,7 @@ core/storage.lua
 core/geo.lua
 core/periods.lua
 core/standing.lua
+core/quests.lua
 core/awards.lua
 core/records.lua
 core/profile.lua
