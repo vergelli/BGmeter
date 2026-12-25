@@ -23,6 +23,101 @@ local SHARE_ROW_GAP = 4
 local SHARE_MIN_FREE = 60
 local EFF_BOTTOM = 281
 local STAND_H = 70
+local STAND_CUP_H = 112
+local STAND_CUP, STAND_GLOW, STAND_TEXT_X = 72, 120, 84
+local CUP_FX = "BGMeterHaulCupFx"
+local CUP_SHEEN_MS, CUP_BREATH_MS = 1600, 2600
+
+local function cup_tier(m)
+    if not m or (m.competitive == false) or (m.competitive == nil and m.teamSize == nil and #m.battle > 10) then return nil end
+    local st = m.standing
+    local Pn = BGMeter.UI.panel
+    if not (st and st.rank and st.rank > 0 and Pn and Pn.tier_of) then return nil end
+    return Pn.tier_of(st.rank)
+end
+
+local function stand_h(m)
+    return cup_tier(m) and STAND_CUP_H or STAND_H
+end
+
+local cup_fx = { on = false, tier = nil, t0 = 0, p = nil }
+
+local function cup_fx_stop()
+    if cup_fx.on then
+        BGMeter.zenimax.events.unregister_update(CUP_FX)
+        cup_fx.on = false
+    end
+    local p = cup_fx.p
+    if p then
+        local Fx = BGMeter.UI.cupfx
+        Fx.sheen_tick(p.standSheen, nil)
+        p.standPs = Fx.stop(p.standPs)
+        Fx.unload(p.standRig)
+    end
+    cup_fx.tier = nil
+end
+
+local function cup_fx_tick()
+    local p, tier = cup_fx.p, cup_fx.tier
+    if not p or not tier or (W.win and W.win:IsHidden()) or p.standCup:IsHidden() then
+        cup_fx_stop()
+        return
+    end
+    local Fx = BGMeter.UI.cupfx
+    local t = BGMeter.zenimax.api.now_ms() - cup_fx.t0
+    if tier.sheen then
+        local gs = (t % CUP_SHEEN_MS) / CUP_SHEEN_MS
+        Fx.sheen_tick(p.standSheen, (gs < 0.5) and (gs / 0.5) or nil)
+    end
+    Fx.tick(p.standRig, t)
+    local c = tier.col
+    p.standGlow:SetColor(c[1], c[2], c[3], tier.glow * (0.80 + 0.20 * math.sin(2 * math.pi * t / CUP_BREATH_MS)))
+end
+
+local function cup_fx_start(p, tier)
+    if cup_fx.on and cup_fx.tier == tier and cup_fx.p == p then return end
+    cup_fx_stop()
+    local Fx = BGMeter.UI.cupfx
+    cup_fx.p, cup_fx.tier = p, tier
+    local c = tier.col
+    if tier.fx then
+        p.standPs = Fx.particles(p.standCup, tier.fx, c[1], c[2], c[3], 8)
+        if p.standPs then p.standPs:Start() end
+    end
+    Fx.load(p.standRig, tier.recipe)
+    cup_fx.t0 = BGMeter.zenimax.api.now_ms()
+    cup_fx.on = true
+    BGMeter.zenimax.events.register_update(CUP_FX, 0, cup_fx_tick)
+end
+
+local function place_stand(p, big)
+    if p.standBig == big then return end
+    p.standBig = big
+    local x = big and STAND_TEXT_X or 0
+    local w = p.inner - x
+    p.sep:ClearAnchors()
+    p.sep:SetAnchor(BOTTOMLEFT, p.container, BOTTOMLEFT, p.pad, -(big and STAND_CUP_H or STAND_H))
+    p.standHeading:ClearAnchors()
+    p.standHeading:SetAnchor(TOPLEFT, p.sep, BOTTOMLEFT, x, 8)
+    p.standHeading:SetDimensions(w, 16)
+    p.standHeading:SetHorizontalAlignment(big and TEXT_ALIGN_LEFT or TEXT_ALIGN_CENTER)
+    p.standRank:ClearAnchors()
+    p.standSub:ClearAnchors()
+    if big then
+        p.standRank:SetAnchor(TOPLEFT, p.standHeading, BOTTOMLEFT, 0, 6)
+        p.standRank:SetDimensions(w, 30)
+        p.standRank:SetHorizontalAlignment(TEXT_ALIGN_LEFT)
+        p.standSub:SetAnchor(TOPLEFT, p.standRank, BOTTOMLEFT, 0, 2)
+        p.standSub:SetDimensions(w, 18)
+    else
+        local half = math.floor(p.inner * 0.5) - 5
+        p.standRank:SetAnchor(TOPLEFT, p.standHeading, BOTTOMLEFT, 0, 2)
+        p.standRank:SetDimensions(half, 30)
+        p.standRank:SetHorizontalAlignment(TEXT_ALIGN_RIGHT)
+        p.standSub:SetAnchor(TOPLEFT, p.standRank, TOPRIGHT, 10, 0)
+        p.standSub:SetDimensions(p.inner - half, 30)
+    end
+end
 local SHARE_KEYS = { "dmg", "heal", "kills", "taken", "obj", "medals" }
 local RINGS_H = SHARE_ROW_GAP + 2 * (SHARE_SIZE + SHARE_ROW_GAP)
 local MINI_GAP = 10
@@ -295,14 +390,24 @@ local function build_haul(win)
     p.standRank:SetDimensions(math.floor(INNER * 0.5) - 5, 30)
     p.standRank:SetHorizontalAlignment(TEXT_ALIGN_RIGHT)
     p.standRank:SetVerticalAlignment(TEXT_ALIGN_CENTER)
+    p.standGlow = P.icon(p.container, "bgmeter/assets/glow.dds")
+    p.standGlow:SetDimensions(STAND_GLOW, STAND_GLOW)
+    p.standGlow:SetBlendMode(TEX_BLEND_MODE_ADD)
+    p.standGlow:SetDrawLevel(1)
+    p.standGlow:SetHidden(true)
     p.standCupGlass = P.icon(p.container)
-    p.standCupGlass:SetDimensions(26, 26)
-    p.standCupGlass:SetAnchor(LEFT, p.standRank, LEFT, 0, 0)
+    p.standCupGlass:SetDimensions(STAND_CUP, STAND_CUP)
+    p.standCupGlass:SetDrawLevel(2)
     p.standCupGlass:SetHidden(true)
     p.standCup = P.icon(p.container)
-    p.standCup:SetDimensions(26, 26)
-    p.standCup:SetAnchor(LEFT, p.standRank, LEFT, 0, 0)
+    p.standCup:SetDimensions(STAND_CUP, STAND_CUP)
+    p.standCup:SetDrawLevel(6)
     p.standCup:SetHidden(true)
+    p.standSheen = BGMeter.UI.cupfx.sheen(p.container, p.standCup, BGMeter.UI.panel.TROPHY_METAL, 7)
+    p.standRig = BGMeter.UI.cupfx.rig(p.container, p.standCup, 7, 3)
+    p.standHeading:SetDrawLevel(8)
+    p.standRank:SetDrawLevel(8)
+    p.pad, p.inner = PAD, INNER
 
     p.standSub = P.label(p.container, S.FONT.small, K.COLOR.text_dim)
     U.clamp_line(p.standSub)
@@ -310,6 +415,7 @@ local function build_haul(win)
     p.standSub:SetDimensions(INNER - math.floor(INNER * 0.5) - 5, 30)
     p.standSub:SetHorizontalAlignment(TEXT_ALIGN_LEFT)
     p.standSub:SetVerticalAlignment(TEXT_ALIGN_CENTER)
+    p.standSub:SetDrawLevel(8)
 
     W.tip_static(hit_proxy(p.ap.icon), "Alliance Points earned this match")
     W.tip_static(hit_proxy(p.xp.icon), "Experience earned this match")
@@ -332,8 +438,8 @@ end
 
 local SHARE_COLORS = { K.COLOR.you }
 
-function SEC.haul_share_free()
-    return (W.cur_h or L.window_h) - L.header_h - L.footer_h - STAND_H - EFF_BOTTOM
+function SEC.haul_share_free(m)
+    return (W.cur_h or L.window_h) - L.header_h - L.footer_h - stand_h(m) - EFF_BOTTOM
 end
 
 local function share_hide(s)
@@ -355,7 +461,7 @@ local function time_fmt(v) return F.duration(v * 1000) end
 
 function SEC.haul_share(m, lr)
     local p = W.haul
-    local show = lr ~= nil and SEC.haul_share_free() >= SHARE_MIN_FREE
+    local show = lr ~= nil and SEC.haul_share_free(m) >= SHARE_MIN_FREE
     if not show then
         for _, s in pairs(p.share) do share_hide(s) end
         return false
@@ -569,7 +675,7 @@ function SEC.haul(m, animate)
     local contH = (W.cur_h or L.window_h) - L.header_h - L.footer_h
     local inner = L.haul_w - 32
     local top = EFF_BOTTOM + (rings and (RINGS_H + 7) or 0) + MINI_GAP
-    local bottom = standing_visible(m) and STAND_H or 0
+    local bottom = standing_visible(m) and stand_h(m) or 0
     if p.profileFor ~= m then
         p.profileFor, p.profileHover = m, nil
         p.profile = BGMeter.Profile.compute(m)
@@ -591,6 +697,12 @@ function SEC.haul(m, animate)
     end
 
     local standControls = { p.sep, p.standHeading, p.standRank, p.standSub }
+    local big = Prefs.get("show_standing") and cup_tier(m) ~= nil
+    place_stand(p, big)
+    if not big then
+        cup_fx_stop()
+        p.standGlow:SetHidden(true)
+    end
     p.standCup:SetHidden(true)
     p.standCupGlass:SetHidden(true)
     local casual = (m.competitive == false)
@@ -626,10 +738,18 @@ function SEC.haul(m, animate)
         local Pn = BGMeter.UI.panel
         local tier = Pn and Pn.tier_of and Pn.tier_of(st.rank)
         if tier then
+            local cx, cy = STAND_CUP / 2 + 2, STAND_CUP_H - 10 - STAND_CUP / 2
             Pn.trophy_paint(p.standCup, p.standCupGlass, tier)
-            Pn.trophy_fit(p.standCup, 26, tier.snug, LEFT, p.standRank, LEFT, 0, 0)
-            Pn.trophy_fit(p.standCupGlass, 26, tier.snug, LEFT, p.standRank, LEFT, 0, 0)
+            Pn.trophy_fit(p.standCup, STAND_CUP, tier.zoom, CENTER, p.sep, BOTTOMLEFT, cx, cy)
+            Pn.trophy_fit(p.standCupGlass, STAND_CUP, tier.zoom, CENTER, p.sep, BOTTOMLEFT, cx, cy)
+            p.standGlow:ClearAnchors()
+            p.standGlow:SetAnchor(CENTER, p.sep, BOTTOMLEFT, cx, cy)
+            local c = tier.col
+            p.standGlow:SetColor(c[1], c[2], c[3], tier.glow)
+            p.standSheen:SetTexture((Pn.trophy_textures(tier)))
+            if Prefs.get("animate") then cup_fx_start(p, tier) else cup_fx_stop() end
         end
+        p.standGlow:SetHidden(not tier)
         p.standCup:SetHidden(not tier)
         p.standCupGlass:SetHidden(not tier)
         set_text(p.standRank, "#" .. F.commas(st.rank))
