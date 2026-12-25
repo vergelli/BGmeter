@@ -146,19 +146,19 @@ local function make_row(i)
     U.clamp_line(r.name)
 
     r.kda = P.label(r.container, S.FONT.small, K.COLOR.text_dim)
-    r.kda:SetAnchor(RIGHT, r.container, RIGHT, -172, 0)
+    r.kda:SetAnchor(RIGHT, r.container, RIGHT, -191, 0)
     r.kda:SetDimensions(60, ROW_H)
     r.kda:SetHorizontalAlignment(TEXT_ALIGN_RIGHT)
     U.clamp_line(r.kda)
 
     r.mode = P.label(r.container, S.FONT.small, K.COLOR.text_dim)
-    r.mode:SetAnchor(RIGHT, r.container, RIGHT, -106, 0)
+    r.mode:SetAnchor(RIGHT, r.container, RIGHT, -125, 0)
     r.mode:SetDimensions(62, ROW_H)
     r.mode:SetHorizontalAlignment(TEXT_ALIGN_RIGHT)
     U.clamp_line(r.mode)
 
     r.ago = P.label(r.container, S.FONT.small, K.COLOR.text_dim)
-    r.ago:SetAnchor(RIGHT, r.container, RIGHT, -44, 0)
+    r.ago:SetAnchor(RIGHT, r.container, RIGHT, -63, 0)
     r.ago:SetDimensions(56, ROW_H)
     r.ago:SetHorizontalAlignment(TEXT_ALIGN_RIGHT)
     U.clamp_line(r.ago)
@@ -186,6 +186,15 @@ local function make_row(i)
         end
     end, ROW_BTN_ART)
     r.lock:SetAnchor(RIGHT, r.container, RIGHT, -24, 0)
+
+    r.ren = P.lit_button(r.container, ROW_ART .. "rename", ROW_BTN, function() M.begin_rename(r.index) end, function(b, over)
+        if over then
+            if U.card_show then U.card_show(b, BOTTOM, "Rename this match\nEnter keeps the name, Escape leaves it") end
+        elseif U.card_hide then
+            U.card_hide()
+        end
+    end, ROW_BTN_ART)
+    r.ren:SetAnchor(RIGHT, r.container, RIGHT, -43, 0)
 
     r.container:SetHandler("OnMouseEnter", function() r.highlight:SetHidden(false) end)
     r.container:SetHandler("OnMouseExit", function() r.highlight:SetHidden(true) end)
@@ -471,6 +480,7 @@ function M.scroll_to(want)
     if want == offset then return end
     offset = want
     M.disarm_delete()
+    M.cancel_rename()
     M.refresh()
 end
 
@@ -556,16 +566,17 @@ function M.refresh()
         r.container:SetHidden(false)
         r.highlight:SetHidden(true)
         r.delArm:SetHidden(armed_index ~= idx)
-        r.name:SetWidth(math.max(72, roww - 250))
+        r.name:SetWidth(math.max(72, roww - 269))
         local pinned = m.pinned and true or false
-        if r.m ~= m or r._pinned ~= pinned then
+        if r.m ~= m or r._pinned ~= pinned or r._label ~= m.label then
+            r._label = m.label
             P.lit_button_art(r.lock, ROW_ART .. (pinned and "lock" or "unlock"))
             r.lock.dim = pinned and 1 or UNPINNED_DIM
             r.lock.paint(r.lock.state)
             r.lockTip = pinned and "Saved: never pruned\nClick to release it"
                 or string.format("Save this match\nKept outside the %d cap, charts and all", BGMeter.History.PIN_CAP)
             P.set_rect_color(r.pip, result_color(m.result))
-            set_text(r.name, m.name or "Battleground")
+            set_text(r.name, BGMeter.Match.title(m))
             set_text(r.mode, mode_tag(m))
             local lr = BGMeter.Match.local_row(m)
             set_text(r.kda, lr and string.format("|c%s%d|r/%d/%d", U.hexc(K.COLOR.you), lr.kills or 0, lr.deaths or 0, lr.assists or 0) or "")
@@ -626,6 +637,56 @@ function M.request_delete(index)
 end
 
 function M.armed_index() return armed_index end
+
+local rename = nil
+
+function M.cancel_rename()
+    if not rename or rename.bg:IsHidden() then return end
+    rename.index = nil
+    rename.bg:SetHidden(true)
+    rename.edit:LoseFocus()
+end
+
+function M.commit_rename()
+    if not rename or not rename.index then return end
+    local changed = BGMeter.History.rename(rename.index, rename.edit:GetText())
+    M.cancel_rename()
+    if changed then
+        Sound.play("pb")
+        M.refresh()
+    end
+end
+
+function M.begin_rename(index)
+    local m = BGMeter.History.get(index)
+    if not (m and built) then return end
+    local row
+    for _, r in ipairs(rows) do
+        if r.index == index and not r.container:IsHidden() then row = r end
+    end
+    if not row then return end
+    if not rename then
+        local bg = BGMeter.zenimax.ui.create_from_virtual(nil, panel.inset, "ZO_EditBackdrop")
+        bg:SetDrawTier(DT_HIGH)
+        local edit = BGMeter.zenimax.ui.create_from_virtual(nil, bg, "ZO_DefaultEditForBackdrop")
+        edit:SetMaxInputChars(BGMeter.History.LABEL_MAX)
+        edit:SetHandler("OnEnter", function() M.commit_rename() end)
+        edit:SetHandler("OnEscape", function() M.cancel_rename() end)
+        edit:SetHandler("OnFocusLost", function() M.cancel_rename() end)
+        rename = { bg = bg, edit = edit }
+    end
+    M.disarm_delete()
+    rename.index = index
+    rename.bg:ClearAnchors()
+    rename.bg:SetAnchor(LEFT, row.container, LEFT, 10, 0)
+    rename.bg:SetDimensions(row.name:GetWidth() + 8, ROW_H - 4)
+    rename.edit:SetText(BGMeter.Match.title(m))
+    rename.bg:SetHidden(false)
+    rename.edit:TakeFocus()
+    rename.edit:SelectAll()
+end
+
+function M.rename_box() return rename end
 
 function M.toggle_pin(index)
     local H = BGMeter.History
@@ -732,6 +793,7 @@ function M.hide_menu(silent)
     if not built then return end
     local was_visible = not panel.win:IsHidden()
     M.disarm_delete()
+    M.cancel_rename()
     Drawer.blur_all()
     panel.win:SetHidden(true)
     if not silent and was_visible then Sound.play("close") end

@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- Registry: any match can be renamed. A bronze quill on its row turns the name into a text box: Enter keeps the new name, Escape leaves it, and an empty name gives the match its own name back. The new name shows in the list, in the report's subtitle, in the map window and in the saved matches.
 - Standing history: a bronze button in the header puts the selected period into the chat box as one line, with its rank, points, cup and date. Nothing is sent for you: you choose the channel and press Enter.
 - Registry: a row for the battleground daily quest, at the right under the balance. A bronze badge in the shape of the game's own marker for a repeatable quest is lit while a battleground daily is in your journal, with its progress beside it (daily 2/5) and "hand in" once it is finished; with none it is dimmed and says "no daily". The card names the quest and its objective, and the row follows the journal without a reload.
 - Standing history: a new drawer in the Registry, second down the right edge, under Marks. One row per leaderboard period with the date it closed, a small cup and your best rank in it; the period still running is marked. Click a period and its cup takes the header, large and with its full animation, with the tier, the rank, the points, the date, your name and your server, so a picture of it says everything. It opens on your best period. A period in which you did not rank is kept too, in grey. Periods are kept since 1.1.0; earlier ones cannot be rebuilt.
