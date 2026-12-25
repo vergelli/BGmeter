@@ -1118,7 +1118,7 @@ function M.render()
         path_reset()
         team_reset()
         c.empty:SetHidden(false)
-        set_text(c.sub, m and (m.name or "Battleground") or "")
+        set_text(c.sub, m and BGMeter.Match.title(m) or "")
         for _, l in ipairs(c.nowLines) do set_text(l, "") end
         state.nowM, state.nowIdx = nil, nil
         set_text(c.timeLabel, "")
@@ -1142,7 +1142,7 @@ function M.render()
     state.lastIdx = idx
     state.lastMeIdx = geo.me and BGMeter.Match.geo_index_of(geo.me.t, geo.me.n, state.t) or idx
     state.lastM = m
-    set_text(c.sub, string.format("%s  ·  %s", m.name or "Battleground", m.map and m.map.name or ""))
+    set_text(c.sub, string.format("%s  ·  %s", BGMeter.Match.title(m), m.map and m.map.name or ""))
     if hm ~= "off" and not keep_heat then
         Prof.enter("map:heat")
         draw_heat(geo, m, hm)

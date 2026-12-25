@@ -150,7 +150,7 @@ end
 function SEC.header(m)
     local total = BGMeter.History.count()
     local dur = (m.durationMs and m.durationMs > 0) and ("  ·  " .. F.duration(m.durationMs)) or ""
-    set_text(W.header.subtitle, (m.name or "Battleground") .. dur)
+    set_text(W.header.subtitle, BGMeter.Match.title(m) .. dur)
     set_text(W.header.counter, string.format("%d / %d", W.current_index, math.max(total, 1)))
     local glow = W.header.bannerGlow
     local function set_banner(text, col, glowCol)

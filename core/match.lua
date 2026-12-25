@@ -113,6 +113,10 @@ function Match.column_max(m, key)
     return max
 end
 
+function Match.title(m)
+    return (m and (m.label or m.name)) or "Battleground"
+end
+
 function Match.played_ms(m)
     if m.playedMs and m.playedMs > 0 then return m.playedMs end
     return m.durationMs or 0
