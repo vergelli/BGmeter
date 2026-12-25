@@ -70,7 +70,6 @@ end
 local FX = { name = "BGMeterStandingFx", ms = 40, on = false, t0 = 0, tier = nil, rank = 0, cup = nil }
 local LEFT_W, RIGHT_W = 216, 126
 local CUP_SMALL = 38
-local SHOW = { max = 84, min = 60, pad = 10, y = 64 }
 local BREATH_MS = 2600
 local GLINT_MS = 3400
 local GLINT_ON = 0.16
@@ -239,67 +238,6 @@ local function ensure_fx_controls(st)
     end
 end
 
-local function showcase_size()
-    local gap = host.win:GetWidth() - 2 * (host.inset_pad + 2) - LEFT_W - RIGHT_W
-    local size = math.floor(math.min(SHOW.max, gap - 2 * SHOW.pad))
-    if size < SHOW.min then return 0, gap end
-    return size, gap
-end
-
-local function showcase_hide()
-    local show = stats.show
-    if not show then return end
-    if FX.cup == show then
-        fx_clear(show)
-        FX.cup = nil
-    end
-    show.c:SetHidden(true)
-end
-
-local function showcase_paint(tier)
-    local size, gap = showcase_size()
-    if size == 0 then
-        showcase_hide()
-        return nil
-    end
-    local show = stats.show
-    if not show then
-        show = { c = BGMeter.zenimax.ui.create_control(nil, host.win, CT_CONTROL), size = 0 }
-        show.icon = P.icon(show.c)
-        show.icon:SetAnchor(CENTER, show.c, CENTER, 0, 0)
-        ensure_fx_controls(show)
-        stats.show = show
-    end
-    if show.size ~= size or show.gap ~= gap then
-        if FX.cup == show then
-            fx_clear(show)
-            FX.cup = nil
-        end
-        show.size, show.gap = size, gap
-        local k = size / CUP_SMALL
-        show.c:ClearAnchors()
-        show.c:SetDimensions(size, size)
-        show.c:SetAnchor(CENTER, host.win, TOPLEFT, host.inset_pad + 2 + LEFT_W + gap / 2, host.head_h + SHOW.y)
-        local halo = math.min(64 * k, gap + 2 * SHOW.pad)
-        show.glow:SetDimensions(halo, halo)
-        show.glint1:SetDimensions(14 * k, 14 * k)
-        show.glint1:ClearAnchors()
-        show.glint1:SetAnchor(CENTER, show.icon, TOPRIGHT, -8 * k, 7 * k)
-        show.glint2:SetDimensions(10 * k, 10 * k)
-        show.glint2:ClearAnchors()
-        show.glint2:SetAnchor(CENTER, show.icon, BOTTOMLEFT, 9 * k, -9 * k)
-    end
-    show.glass:SetHidden(false)
-    Panel.trophy_paint(show.icon, show.glass, tier)
-    Panel.trophy_fit(show.icon, size, tier.zoom, CENTER, show.c, CENTER, 0, 0)
-    show.sheen:SetTexture((Panel.trophy_textures(tier)))
-    local col = tier.col
-    show.glow:SetColor(col[1], col[2], col[3], tier.glow)
-    show.glow:SetHidden(false)
-    show.c:SetHidden(false)
-    return show
-end
-
 local vet_dirty = true
 
 local function same(st, a, b, c, d, e, f, g)
@@ -397,7 +335,7 @@ local function refresh_standing()
     if demo then standing = { rank = demo, score = 123456 } end
     st.c:SetHidden(false)
     if st.link then st.link:SetHidden(false) end
-    if same(st, standing and standing.rank or 0, standing and standing.score or 0, demo or 0, Prefs.get("animate") and 1 or 0, showcase_size()) then
+    if same(st, standing and standing.rank or 0, standing and standing.score or 0, demo or 0, Prefs.get("animate") and 1 or 0) then
         if st.tier and not FX.on and Prefs.get("animate") then fx_start(st.tier, st.rankNum, st.stage or st) end
         return
     end
@@ -419,12 +357,11 @@ local function refresh_standing()
                 st.rankText = "#" .. F.commas(standing.rank)
                 st.sweepFrames = sweep_frames(st, tier)
                 st.frame = 0
-                st.stage = showcase_paint(tier) or st
+                st.stage = st
                 if Prefs.get("animate") then fx_start(tier, standing.rank, st.stage) else Panel.podium_stop() end
                 tierTag = string.format(" · |c%s%s|r", F.hexc(col), tier.word)
             else
                 Panel.podium_stop()
-                showcase_hide()
                 Panel.trophy_fit(st.icon, CUP_SMALL, 1, LEFT, st.c, LEFT, 0, 0)
                 st.icon:SetTexture(LEADERBOARD_ICON)
                 paint(st.icon, 1, 1, 1)
@@ -435,10 +372,9 @@ local function refresh_standing()
         end
         set_text(st.label, "#" .. F.commas(standing.rank) .. (st.tierTag or ""))
         S.color(st.label, K.COLOR.gold)
-        st.tip = string.format("Competitive standing\nrating %s", F.commas(standing.score or 0))
+        st.tip = string.format("Competitive standing\nrating %s\nclick for your standing history", F.commas(standing.score or 0))
     else
         Panel.podium_stop()
-        showcase_hide()
         if st.icon then
             Panel.trophy_fit(st.icon, CUP_SMALL, 1, LEFT, st.c, LEFT, 0, 0)
             st.icon:SetTexture(LEADERBOARD_ICON)
@@ -708,6 +644,10 @@ function Panel.build(pw, opts)
         session = make_stat(pw, 3, true, false),
         balance = make_stat(pw, opts.session_y and 3 or 4, true, true),
     }
+    stats.stand.c:SetHandler("OnMouseUp", function(_, _, upInside)
+        local history = BGMeter.UI.periods
+        if upInside and history and not history.is_open() then history.toggle() end
+    end)
     stats.jerall.c:SetHidden(true)
     if opts.session_y then
         local c = stats.session.c
