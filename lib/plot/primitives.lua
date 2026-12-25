@@ -194,7 +194,7 @@ function P.lit_button(parent, art, size, on_click, on_hover, art_size)
         icon:SetColor(shade, shade, shade, 1)
         icon:ClearAnchors()
         icon:SetAnchor(CENTER, root, CENTER, 0, (state == "down") and TI.sink or 0)
-        local g = TI.glow
+        local g = root.glow_color or TI.glow
         glow:SetColor(g[1], g[2], g[3], (state == "down") and TI.glow_down or (lit and TI.glow_over or 0))
     end
     paint("rest")
@@ -216,6 +216,12 @@ function P.lit_button(parent, art, size, on_click, on_hover, art_size)
     root:SetHandler("OnEffectivelyHidden", function() paint("rest") end)
     root.icon, root.glow, root._tex_normal, root.paint = icon, glow, art .. ".dds", paint
     return root
+end
+
+function P.lit_button_art(root, art)
+    root.icon:SetTexture(art .. ".dds")
+    root.glow:SetTexture(art .. "_glow.dds")
+    root._tex_normal = art .. ".dds"
 end
 
 function P.scroll_arrow(parent, dir, size, on_click)

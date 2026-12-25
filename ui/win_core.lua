@@ -33,8 +33,6 @@ local TX = {
     vet    = { n = "EsoUI/Art/Campaign/campaign_tabIcon_veterancy_up.dds", p = "EsoUI/Art/Campaign/campaign_tabIcon_veterancy_down.dds", o = "EsoUI/Art/Campaign/campaign_tabIcon_veterancy_over.dds" },
     about  = { n = "EsoUI/Art/Help/help_tabIcon_overview_up.dds", p = "EsoUI/Art/Help/help_tabIcon_overview_down.dds", o = "EsoUI/Art/Help/help_tabIcon_overview_over.dds" },
     saved  = { n = "EsoUI/Art/Inventory/inventory_tabIcon_container_up.dds", p = "EsoUI/Art/Inventory/inventory_tabIcon_container_down.dds", o = "EsoUI/Art/Inventory/inventory_tabIcon_container_over.dds" },
-    lock   = { n = "EsoUI/Art/Miscellaneous/locked_up.dds", p = "EsoUI/Art/Miscellaneous/locked_down.dds", o = "EsoUI/Art/Miscellaneous/locked_over.dds" },
-    unlock = { n = "EsoUI/Art/Miscellaneous/unlocked_up.dds", p = "EsoUI/Art/Miscellaneous/unlocked_down.dds", o = "EsoUI/Art/Miscellaneous/unlocked_over.dds" },
     map    = { n = "EsoUI/Art/MainMenu/menuBar_map_up.dds", p = "EsoUI/Art/MainMenu/menuBar_map_down.dds", o = "EsoUI/Art/MainMenu/menuBar_map_over.dds" },
 }
 
