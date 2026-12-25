@@ -39,6 +39,7 @@ core/faces.lua
 core/ledger.lua
 core/storage.lua
 core/geo.lua
+core/periods.lua
 core/standing.lua
 core/awards.lua
 core/records.lua
