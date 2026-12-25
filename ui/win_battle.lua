@@ -4,7 +4,7 @@ local BGMeter = BGMeter
 local U = BGMeter.UI._win
 local W = U.W
 local SEC = U.SEC
-local set_text, set_bar, make_clickable = U.set_text, U.set_bar, U.make_clickable
+local set_text, set_bar = U.set_text, U.set_bar
 local ICON_STAR, ICON_SORTUP, ICON_SORTDN = U.ICON_STAR, U.ICON_SORTUP, U.ICON_SORTDN
 local VP_LEFT = (VERTEX_POINTS_TOPLEFT) + (VERTEX_POINTS_BOTTOMLEFT)
 local VP_RIGHT = (VERTEX_POINTS_TOPRIGHT) + (VERTEX_POINTS_BOTTOMRIGHT)
@@ -152,11 +152,8 @@ local function build_battle(win)
     b.table:SetAnchorFill(b.container)
 
     b.headers = {}
-    local nameH = P.label(b.table, S.FONT.small, K.COLOR.text_dim)
-    nameH:SetText("PLAYER")
-    nameH:SetAnchor(TOPLEFT, b.container, TOPLEFT, NAME_X, 0)
-    make_clickable(nameH, function() W.sort_by("name") end)
-    b.headers.name = nameH
+    b.groupSw = BGMeter.UI.switch.new(b.table, "", "BY TEAM", function(on) W.group_by_team(on) end, "Group players by team")
+    b.groupSw.c:SetAnchor(TOPLEFT, b.container, TOPLEFT, 0, (HEADER_ICON - b.groupSw.h) / 2)
 
     b.grid = Grid.new({ columns = COLS, left = NAME_X, right = 10, name_min = 96 })
     b.grid:set_enabled("caps", false)
@@ -595,30 +592,19 @@ function SEC.battle(m, animate)
 
     local key = Prefs.get("sort_key") or "damage"
     if (key == "caps" or key == "carried") and not caps_shown then key = "damage" end
-    if key ~= "name" and key ~= "caps" and key ~= "carried" and not b.grid:is_shown(key) then key = "damage" end
+    if key ~= "caps" and key ~= "carried" and not b.grid:is_shown(key) then key = "damage" end
     if key == "caps" or key == "carried" then key = fkey end
-    if key == "name" then
-        local desc = Prefs.get("sort_desc")
-        table.sort(m.battle, function(a, z)
-            local an = (a.displayName or a.charName or ""):lower()
-            local zn = (z.displayName or z.charName or ""):lower()
-            if desc then return an > zn end
-            return an < zn
-        end)
-    else
-        BGMeter.Match.sort(m, key, Prefs.get("sort_desc"))
-    end
+    BGMeter.Match.sort(m, key, Prefs.get("sort_desc"))
     local grouped = Prefs.get("group_by_team") and true or false
     if grouped then BGMeter.Match.group_by_team(m) end
+    BGMeter.UI.switch.set(b.groupSw, grouped, true)
 
     local icons = Prefs.get("icon_headers") ~= false
     local arrow = Prefs.get("sort_desc") and ICON_SORTDN or ICON_SORTUP
     for ckey, h in pairs(b.headers) do
-        local col = h.col
-        local base = (ckey == "name") and (grouped and "PLAYER  ·  by team" or "PLAYER") or (col and col.label or ckey)
-        if ckey == "caps" then base = flabel end
+        local base = (ckey == "caps") and flabel or h.col.label
         local active = (ckey == "caps" and key == fkey) or ckey == key
-        if col and icons and h.art then
+        if icons and h.art then
             h.label:SetHidden(true)
             h.icon:SetHidden(false)
             h.active = active
@@ -626,19 +612,15 @@ function SEC.battle(m, animate)
             h.arrow:SetTexture(arrow)
             h.arrow:SetHidden(not active)
         else
-            local lbl = h
-            if col then
-                h.icon:SetHidden(true)
-                glow_to(h, 0, 0)
-                h.arrow:SetHidden(true)
-                h.label:SetHidden(false)
-                lbl = h.label
-            end
+            h.icon:SetHidden(true)
+            glow_to(h, 0, 0)
+            h.arrow:SetHidden(true)
+            h.label:SetHidden(false)
             if active then
-                S.color(lbl, K.COLOR.text)
-                set_text(lbl, base .. " " .. F.icon(arrow, 16))
+                S.color(h.label, K.COLOR.text)
+                set_text(h.label, base .. " " .. F.icon(arrow, 16))
             else
-                S.color(lbl, K.COLOR.text_dim); set_text(lbl, base)
+                S.color(h.label, K.COLOR.text_dim); set_text(h.label, base)
             end
         end
     end
@@ -665,7 +647,7 @@ function SEC.battle(m, animate)
     b.mvpRow = awards.mvp
     b.mvpTitle = awards.mvp and b.titleNames[awards.mvp] or nil
     local show_faces = Prefs.get("show_faces") ~= false
-    local barKey = (key == "name" or key == "deaths") and "damage" or key
+    local barKey = (key == "deaths") and "damage" or key
     local maxVal = BGMeter.Match.column_max(m, barKey)
     local barBase = (barKey == "healing") and K.COLOR.heal or K.COLOR.accent
     local listW = list_width()
