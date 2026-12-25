@@ -5,11 +5,10 @@ local U = BGMeter.UI._win
 local W = U.W
 local SEC = U.SEC
 local TX = U.TX
-local set_text, mk_button, team_icon, apply_map_art = U.set_text, U.mk_button, U.team_icon, U.apply_map_art
+local set_text, team_icon, apply_map_art = U.set_text, U.team_icon, U.apply_map_art
 
 local C = BGMeter.zenimax.constants
 local K = BGMeter.Constants
-local L = BGMeter.Constants.LAYOUT
 local F = BGMeter.Format
 local P = BGMeter.Plot.primitives
 local S = BGMeter.Plot.style
@@ -75,7 +74,7 @@ local function build_header(win)
     h.close = U.mk_plate_button(win, TX.close, 26, function() W.hide() end)
     h.close:SetAnchor(TOPRIGHT, win, TOPRIGHT, -9, 12)
 
-    h.gear = U.mk_text_button(win, "Settings", 72, 26, function() W.toggle_settings() end, nil, true)
+    h.gear = U.mk_text_button(win, "Settings", 72, 26, function() W.toggle_settings() end, true)
     h.gear:SetAnchor(TOPRIGHT, win, TOPRIGHT, -41, 12)
 
     h.next = U.mk_plate_button(win, TX.nextb, 26, function() W.step(1) end)

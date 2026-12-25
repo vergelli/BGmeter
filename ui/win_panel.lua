@@ -607,7 +607,7 @@ local function make_stat(pw, rowi, right, withIcon, withBar, link)
             st.link:SetHidden(true)
             if link.claim then
                 st.textX = textX
-                st.claim = mk_button(c, TX.satchel, CLAIM_SIZE, link.claim, nil)
+                st.claim = mk_button(c, TX.satchel, CLAIM_SIZE, link.claim)
                 st.claim:SetAnchor(TOPRIGHT, c, TOPRIGHT, -(LINK_SIZE + 2), 1)
                 st.claim:SetHidden(true)
                 st.claim:SetHandler("OnMouseEnter", function(b)

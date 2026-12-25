@@ -5,7 +5,6 @@ local U = BGMeter.UI._win
 local W = U.W
 local SEC = U.SEC
 local set_text, set_count, set_bar, pop, hide_all, hit_proxy = U.set_text, U.set_count, U.set_bar, U.pop, U.hide_all, U.hit_proxy
-local ICON_STAR, ICON_SORTUP, ICON_SORTDN = U.ICON_STAR, U.ICON_SORTUP, U.ICON_SORTDN
 
 local K = BGMeter.Constants
 local L = BGMeter.Constants.LAYOUT
@@ -739,12 +738,10 @@ function SEC.haul(m, animate)
         p.standCup:SetHidden(not tier)
         p.standCupGlass:SetHidden(not tier)
         set_text(p.standRank, "#" .. F.commas(st.rank))
-        local rankCol, move = K.COLOR.text, ""
-        if st.rankDelta > 0 then rankCol = K.COLOR.heal; move = F.icon(ICON_SORTUP, 16) .. string.format(" |c5cc85f%d up|r   ", st.rankDelta)
-        elseif st.rankDelta < 0 then rankCol = K.COLOR.accent; move = F.icon(ICON_SORTDN, 16) .. string.format(" |ce34234%d down|r   ", -st.rankDelta)
-        elseif st.prevRank == 0 then rankCol = K.COLOR.gold; move = "|cf2cc55NEW|r   "
-        else move = "|c8a8a8ano change|r   " end
-        if rec.rank then move = F.icon(ICON_STAR, 16) .. " |cf2cc55best!|r   " .. move end
+        local rankCol = K.COLOR.text
+        if st.rankDelta > 0 then rankCol = K.COLOR.heal
+        elseif st.rankDelta < 0 then rankCol = K.COLOR.accent
+        elseif st.prevRank == 0 then rankCol = K.COLOR.gold end
         S.color(p.standRank, rec.rank and K.COLOR.gold or rankCol)
         if rec.rank and animate then pop(p.standRank) end
         local sub = F.commas(st.score)
@@ -755,9 +752,14 @@ function SEC.haul(m, animate)
         end
         set_text(p.standSub, sub)
         S.color(p.standSub, subCol)
-        local tip = st.mmr and ("hidden MMR: " .. F.commas(st.mmr)) or nil
-        if not st.impacts then tip = (tip and (tip .. "\n") or "") .. "this match did not affect rank" end
-        W.tips[p.standRank] = tip
+        local lines = {}
+        if rec.rank then lines[#lines + 1] = "personal best rank" end
+        if st.rankDelta > 0 then lines[#lines + 1] = string.format("up %d since your last match", st.rankDelta)
+        elseif st.rankDelta < 0 then lines[#lines + 1] = string.format("down %d since your last match", -st.rankDelta)
+        elseif st.prevRank == 0 then lines[#lines + 1] = "your first ranked match" end
+        if st.mmr then lines[#lines + 1] = "hidden MMR: " .. F.commas(st.mmr) end
+        if not st.impacts then lines[#lines + 1] = "this match did not affect rank" end
+        W.tips[p.standRank] = (#lines > 0) and table.concat(lines, "\n") or nil
     else
         set_text(p.standRank, "unranked"); S.color(p.standRank, K.COLOR.text_dim)
         set_text(p.standSub, st.impacts and "no entry yet" or "not ranked"); S.color(p.standSub, K.COLOR.text_dim)

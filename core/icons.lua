@@ -9,12 +9,6 @@ function Icons.class(classId)
     return (ZO_GetClassIcon(classId))
 end
 
-Icons.ROLE = {
-    dps    = "EsoUI/Art/LFG/LFG_icon_dps.dds",
-    healer = "EsoUI/Art/LFG/LFG_icon_healer.dds",
-    tank   = "EsoUI/Art/LFG/LFG_icon_tank.dds",
-}
-
 Icons.XP  = "EsoUI/Art/Icons/Icon_Experience.dds"
 Icons.BALANCE  = "bgmeter/assets/registry/balance.dds"
 Icons.CAMP     = "bgmeter/assets/camp.dds"
