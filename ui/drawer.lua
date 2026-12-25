@@ -15,6 +15,8 @@ Drawer.__index = Drawer
 
 local DRAWER_W = 236
 local MEDAL = 48
+local TAB_SIZE = 60
+local TAB_OUT = 6
 local TAB_ART = "bgmeter/assets/tabs/"
 local TI = K.SORT_ICON
 
@@ -344,18 +346,19 @@ function Drawer:init(pw)
     local tab = { root = BGMeter.zenimax.ui.create_control(nil, pw, CT_CONTROL) }
     tab.root:SetDimensions(MEDAL, MEDAL)
     if spec.bottom then
-        tab.root:SetAnchor(CENTER, pw, BOTTOMRIGHT, 0, -(MEDAL_Y0 - 16) - ((spec.index or 1) - 1) * MEDAL_STEP)
+        tab.root:SetAnchor(CENTER, pw, BOTTOMRIGHT, TAB_OUT, -(MEDAL_Y0 - 16) - ((spec.index or 1) - 1) * MEDAL_STEP)
     else
-        tab.root:SetAnchor(CENTER, pw, TOPRIGHT, 0, MEDAL_Y0 + ((spec.index or 1) - 1) * MEDAL_STEP)
+        tab.root:SetAnchor(CENTER, pw, TOPRIGHT, TAB_OUT, MEDAL_Y0 + ((spec.index or 1) - 1) * MEDAL_STEP)
     end
     tab.root:SetMouseEnabled(true)
     tab.root:SetDrawLevel(10)
     if spec.art then
         local art = TAB_ART .. self.key
         tab.glow = P.icon(tab.root, art .. "_glow.dds")
-        tab.glow:SetAnchorFill(tab.root)
+        tab.glow:SetDimensions(TAB_SIZE, TAB_SIZE)
+        tab.glow:SetAnchor(CENTER, tab.root, CENTER, 0, 0)
         tab.icon = P.icon(tab.root, art .. ".dds")
-        tab.icon:SetDimensions(MEDAL, MEDAL)
+        tab.icon:SetDimensions(TAB_SIZE, TAB_SIZE)
         tab.icon:SetDrawLevel(1)
         tab.icon._tex_normal = art .. ".dds"
         tab_state(tab, "rest")
