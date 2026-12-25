@@ -54,7 +54,6 @@ local SETTINGS_SECTIONS = {
           states = HISTORY_STATES, labels = HISTORY_LABELS },
     } },
     { title = "RESULT WINDOW", rows = {
-        { kind = "toggle", key = "group_by_team",  label = "Group players by team" },
         { kind = "toggle", key = "show_taken",     label = "Damage taken column" },
         { kind = "toggle", key = "icon_headers",   label = "Icon column headers" },
         { kind = "toggle", key = "show_haul",      label = "Haul panel" },
@@ -489,6 +488,11 @@ end
 function W.sort_by(key)
     if Prefs.get("sort_key") == key then Prefs.set("sort_desc", not Prefs.get("sort_desc"))
     else Prefs.set("sort_key", key); Prefs.set("sort_desc", true) end
+    Sound.play("nav"); W.render(false)
+end
+
+function W.group_by_team(on)
+    Prefs.set("group_by_team", on and true or false)
     Sound.play("nav"); W.render(false)
 end
 

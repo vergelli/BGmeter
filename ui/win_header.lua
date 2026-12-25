@@ -29,21 +29,25 @@ local function team_art_key(team)
     return TEAM_KEY[team]
 end
 
+local EMBLEM_X, EMBLEM_S, TITLE_GAP = -20, 78, 2
+local SUB_X = EMBLEM_X + EMBLEM_S + TITLE_GAP
+local SUB_W, SUB_MIN_W, SUB_CLEAR = 300, 120, 12
+
 local function build_header(win)
     local h = {}
     h.emblem = P.icon(win, K.LOGO)
-    h.emblem:SetDimensions(78, 78)
-    h.emblem:SetAnchor(TOPLEFT, win, TOPLEFT, -20, -20)
+    h.emblem:SetDimensions(EMBLEM_S, EMBLEM_S)
+    h.emblem:SetAnchor(TOPLEFT, win, TOPLEFT, EMBLEM_X, -20)
     h.emblem:SetDrawLevel(20)
 
     h.title = P.label(win, S.FONT.title, K.COLOR.text)
     h.title:SetText(K.TITLE)
-    h.title:SetAnchor(LEFT, h.emblem, RIGHT, 2, 5)
+    h.title:SetAnchor(LEFT, h.emblem, RIGHT, TITLE_GAP, 5)
 
     h.subtitle = P.label(win, S.FONT.small, K.COLOR.text_dim)
     U.clamp_line(h.subtitle)
-    h.subtitle:SetAnchor(TOPLEFT, win, TOPLEFT, L.margin + 2, 45)
-    h.subtitle:SetDimensions(240, 14)
+    h.subtitle:SetAnchor(TOPLEFT, win, TOPLEFT, SUB_X, 45)
+    h.subtitle:SetDimensions(SUB_W, 14)
 
     h.bannerGlow = P.icon(win, "EsoUI/Art/Crafting/crafting_tooltip_glow_center.dds")
     h.bannerGlow:SetAnchor(TOP, win, TOP, 0, 2)
@@ -94,7 +98,7 @@ local function layout_chips(m)
     local n = (teams and #teams) or 0
     if n == 0 then
         for i = 1, 3 do h.chips[i].icon:SetHidden(true); h.chips[i].label:SetHidden(true) end
-        return
+        return 0
     end
     local multi = (m.numRounds or 1) > 1
     local widths, total = {}, 0
@@ -140,18 +144,13 @@ local function layout_chips(m)
             chip.label:SetHidden(true)
         end
     end
+    return total
 end
 
 function SEC.header(m)
     local total = BGMeter.History.count()
     local dur = (m.durationMs and m.durationMs > 0) and ("  ·  " .. F.duration(m.durationMs)) or ""
-    local when = ""
-    local A = BGMeter.zenimax.api
-    if m.capturedAt and type(A.get_timestamp) == "function" then
-        local ago = A.get_timestamp() - m.capturedAt
-        if ago >= 0 then when = "  ·  " .. (ago < 60 and "just now" or (F.countdown(ago) .. " ago")) end
-    end
-    set_text(W.header.subtitle, (m.name or "Battleground") .. dur .. when)
+    set_text(W.header.subtitle, (m.name or "Battleground") .. dur)
     set_text(W.header.counter, string.format("%d / %d", W.current_index, math.max(total, 1)))
     local glow = W.header.bannerGlow
     local function set_banner(text, col, glowCol)
@@ -166,7 +165,10 @@ function SEC.header(m)
     elseif m.result == "TIE" then set_banner("DRAW", K.COLOR.gold, K.COLOR.gold)
     else set_banner("MATCH RESULTS", K.COLOR.text_dim, nil) end
     apply_map_art(m)
-    layout_chips(m)
+    local chips_w = layout_chips(m)
+    local room = SUB_W
+    if chips_w > 0 then room = math.floor(W.cur_w / 2 - chips_w / 2 - SUB_CLEAR - SUB_X) end
+    W.header.subtitle:SetWidth(math.max(SUB_MIN_W, math.min(SUB_W, room)))
 end
 
 U.build_header = build_header

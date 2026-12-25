@@ -1163,7 +1163,7 @@ local function ensure_duel_icons(b)
     if b.nemesisIcon then return end
     b.nemesisIcon = P.icon(b.table, "EsoUI/Art/DeathRecap/deathRecap_killingBlow_icon.dds")
     b.nemesisIcon:SetDimensions(18, 18)
-    b.nemesisIcon:SetAnchor(LEFT, b.headers.name, RIGHT, 12, -1)
+    b.nemesisIcon:SetAnchor(LEFT, b.groupSw.c, RIGHT, 12, -1)
     S.color(b.nemesisIcon, K.COLOR.accent)
     b.nemesisIcon:SetHidden(true)
     b.nemesisHit = hit_proxy(b.nemesisIcon)
