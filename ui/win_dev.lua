@@ -42,6 +42,8 @@ local ACTIONS = {
     { label = "Mock 6v6v6: chaosball", cmd = "mock tri ball" },
     { label = "Mock 6v6v6: capture the relic", cmd = "mock tri relic" },
     { label = "Trophy demo (next rank)", cmd = "trophy", tip = "Steps the competitive standing through the demo ranks." },
+    { label = "Standing history demo", cmd = "periods", tip = "Fills the standing history with made-up periods, one cup of every kind and an unranked one.\nRun it again to get the real periods back." },
+    { label = "Quest journal probe", cmd = "probe quests", tip = "Every quest in the journal with its type and repeat type, in the copybox." },
     { label = "Tier-up banner (next tier)", cmd = "tierup", tip = "Shows the standing tier-up banner, one tier per click." },
     { label = "Vet mock: below cap", cmd = "vetmock below" },
     { label = "Vet mock: rank 34 rewards", cmd = "vetmock r34" },
@@ -66,7 +68,8 @@ local ACTIONS = {
 
 local D = Drawer.new({
     key = "dev",
-    index = 4,
+    index = 3,
+    bottom = true,
     title = "Developer",
     icon = "EsoUI/Art/Help/help_tabIcon_CS_up.dds",
     icon_down = "EsoUI/Art/Help/help_tabIcon_CS_down.dds",
