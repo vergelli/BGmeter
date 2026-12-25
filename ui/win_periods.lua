@@ -170,6 +170,7 @@ end
 
 D = Drawer.new({
     key = "periods",
+    art = true,
     index = 4,
     title = "Standing history",
     icon = "EsoUI/Art/Journal/journal_tabIcon_leaderboard_up.dds",
