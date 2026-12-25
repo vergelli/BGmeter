@@ -8,6 +8,7 @@
 - Standing history: a new drawer in the Registry, second down the right edge, under Marks. One row per leaderboard period with the date it closed, a small cup and your best rank in it; the period still running is marked. Click a period and its cup takes the header, large and with its full animation, with the tier, the rank, the points, the date, your name and your server, so a picture of it says everything. It opens on your best period. A period in which you did not rank is kept too, in grey. Periods are kept since 1.1.0; earlier ones cannot be rebuilt.
 
 ### Changed
+- Scoreboard: the MVP's name keeps the colour of its team instead of turning gold. The medal, the gold frame and the gold band still mark the MVP; the name says whose side they were on.
 - Registry: the lock and the delete button of each match are bronze now, a padlock that is closed on a saved match and open and dimmer on the rest, and a cross. The lock lights up in green under the mouse; the cross lights up in red, because it destroys something.
 - Registry: two hover cards that only repeated what was already on screen are gone, the one over the Alliance Points and the one over each match of the list. The rows still light up under the mouse.
 - Registry: the Tel Var Stones row is gone. They are not earned in battlegrounds, and the game shows them in the inventory. The balance and the daily quest move up a row.

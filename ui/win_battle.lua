@@ -694,7 +694,7 @@ function SEC.battle(m, animate)
             row.face = nil
         end
         set_text(row.name, nm)
-        S.color(row.name, isMvp and K.COLOR.gold or (prow.isLocal and K.COLOR.you or S.team_color(prow.team)))
+        S.color(row.name, prow.isLocal and K.COLOR.you or S.team_color(prow.team))
 
         if prow.team then
             local tc = S.team_color(prow.team)
