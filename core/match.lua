@@ -1597,6 +1597,23 @@ function Match.pauses(m, span)
     return out
 end
 
+local function last_rise(d, n)
+    if not d then return 0 end
+    local last = 0
+    if (d[1] or 0) > 0 then last = 1 end
+    for i = 2, n do
+        if (d[i] or 0) > (d[i - 1] or 0) then last = i end
+    end
+    return last
+end
+
+function Match.has_lives(m)
+    for _, r in ipairs(m and m.battle or {}) do
+        if (r.lives or 0) > 0 then return true end
+    end
+    return false
+end
+
 function Match.surrender(m, geo)
     if not m then return nil end
     local out = { spawn = nil, base = nil, stopped = { n = 0, of = 0, at = nil } }
@@ -1628,23 +1645,18 @@ function Match.surrender(m, geo)
         end
     end
     local tl = m.timeline
-    if tl and tl.p and tl.t and #tl.t >= 2 then
+    if tl and tl.p and tl.t and #tl.t >= 2 and not Match.has_lives(m) then
         local n = #tl.t
         local tspan = tl.t[n] or 0
-        local team_of = {}
+        local st = out.stopped
         for _, r in ipairs(m.battle or {}) do
             local nm = r.displayName or r.charName
-            if nm then team_of[(nm:gsub("%^.*$", ""))] = r.team end
-        end
-        local st = out.stopped
-        for nm, rec in pairs(tl.p) do
-            local team = team_of[nm] or rec.tm
-            if team and team == m.localTeam then
-                local d = rec.d or Match.unpack_series(rec.s, n)
-                local last = 0
-                if (d[1] or 0) > 0 then last = 1 end
-                for i = 2, n do
-                    if (d[i] or 0) > (d[i - 1] or 0) then last = i end
+            local rec = nm and r.team == m.localTeam and tl.p[(nm:gsub("%^.*$", ""))] or nil
+            if rec then
+                local last = last_rise(Match.series_of(rec, "damage", n), n)
+                if last == 0 or tspan - (tl.t[last] or 0) >= STOP_MS then
+                    local healed = last_rise(Match.series_of(rec, "healing", n), n)
+                    if healed > last then last = healed end
                 end
                 if last > 0 then
                     st.of = st.of + 1
