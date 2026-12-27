@@ -36,7 +36,7 @@ It was not taken from a paper. It was designed for this addon on 2026-09-25 from
 
 - **Not a rating of you.** It is a property of the match. A 20 can be your win and a 90 can be your loss; that is the point.
 - **Not comparable across modes without care.** Crazy King's score accelerates as flags accumulate, so its margins grow even in a live match: CK reads structurally lower (about 21 on average in the first dataset against 53 for Domination). Any study compares within a mode and a team size.
-- **Not aware of surrender.** A team that stops fighting after a clear lead lowers the kill ratio and the contested share, which is right; it does not know why they stopped. The strip shows "at base" and "stopped" next to the score for that reason.
+- **Not aware of surrender.** A team that stops fighting after a clear lead lowers the kill ratio and the contested share, which is right; it does not know why they stopped. The strip shows "at base" and "stopped" next to the score for that reason. "Stopped" counts the teammates on the final scoreboard whose damage and healing did not move in the last 90 seconds; in a format with lives it is left out, because a player who has spent their lives cannot fight.
 - **Not robust below four samples.** Matches shorter than 20 seconds of recording have no score.
 
 ## The hover card

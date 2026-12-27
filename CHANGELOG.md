@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Match report: the count of teammates who stopped, in the balance strip, no longer takes a healer for one of them: healing counts as much as damage. In the rounds format, where each player has three lives per round, the count is not shown: a player who has spent their lives cannot fight, and the count marked them as if they had given up. A player who left before the end is not counted either, so the count is never larger than the team on the scoreboard.
+
 ## [1.2.0] - 2026-12-25
 
 ### Added
