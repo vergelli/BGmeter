@@ -864,12 +864,10 @@ function M.init()
         BGMeter.zenimax.events.register("BGMeterQueue", C.EVENT_ACTIVITY_FINDER_STATUS_UPDATE,
             function() Queue.update() end)
     end
-    if SCENE_MANAGER then
-        local function handler(_, newState) M.on_scene_state(newState) end
-        for _, name in ipairs({ "hud", "hudui" }) do
-            local sc = SCENE_MANAGER:GetScene(name)
-            if sc then sc:RegisterCallback("StateChange", handler) end
-        end
+    local function handler(_, newState) M.on_scene_state(newState) end
+    for _, name in ipairs({ "hud", "hudui" }) do
+        local sc = SCENE_MANAGER:GetScene(name)
+        if sc then sc:RegisterCallback("StateChange", handler) end
     end
     on_hud = (BGMeter.zenimax.scene and BGMeter.zenimax.scene.is_hud_scene()) and true or false
     M.sync()

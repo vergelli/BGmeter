@@ -78,7 +78,8 @@ local SWEEP_WIDTH = 0.14
 local SWEEP_FRAMES = 24
 
 local function fx_now()
-    return GetGameTimeMilliseconds()
+    local A = BGMeter.zenimax.api
+    return A.now_ms()
 end
 
 local function trophy_tier(rank)

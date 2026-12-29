@@ -134,17 +134,19 @@ local function mvp_pulse_stop()
 end
 
 local function mvp_pulse_tick()
+    local A = BGMeter.zenimax.api
     local p = W.haul
     local g = p and p.mvpGlow
     if not g or g:IsHidden() or (W.win and W.win:IsHidden()) then mvp_pulse_stop() return end
-    local t = GetGameTimeMilliseconds() - MVP_PULSE.t0
+    local t = A.now_ms() - MVP_PULSE.t0
     g:SetColor(ICE[1], ICE[2], ICE[3], 0.45 + 0.30 * math.sin(2 * math.pi * t / MVP_PULSE_MS))
 end
 
 local function mvp_pulse_start()
+    local A = BGMeter.zenimax.api
     if MVP_PULSE.on then return end
     MVP_PULSE.on = true
-    MVP_PULSE.t0 = GetGameTimeMilliseconds()
+    MVP_PULSE.t0 = A.now_ms()
     BGMeter.zenimax.events.register_update(MVP_PULSE.name, MVP_PULSE.ms, mvp_pulse_tick)
 end
 local MINI_OUTER_MIN = 130
