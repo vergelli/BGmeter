@@ -685,24 +685,22 @@ function W.init()
     if zc.EVENT_PLAYER_COMBAT_STATE then
         BGMeter.zenimax.events.register("BGMeterWinCombat", zc.EVENT_PLAYER_COMBAT_STATE, W.on_combat)
     end
-    if SCENE_MANAGER then
-        local function handler(_, newState) W.on_scene_state(newState) end
-        for _, name in ipairs({ "hud", "hudui" }) do
-            local sc = SCENE_MANAGER:GetScene(name)
-            if sc then sc:RegisterCallback("StateChange", handler) end
-        end
-        local gm = SCENE_MANAGER:GetScene("gameMenuInGame")
-        if gm then
-            gm:RegisterCallback("StateChange", function(_, newState)
-                if newState == SCENE_SHOWING or newState == SCENE_SHOWN then
-                    if BGMeter.UI.menu and BGMeter.UI.menu.on_game_menu then
-                        BGMeter.UI.menu.on_game_menu()
-                    end
-                    if settings_open then W.toggle_settings() end
-                    if W.built and not W.win:IsHidden() then W.hide() end
+    local function handler(_, newState) W.on_scene_state(newState) end
+    for _, name in ipairs({ "hud", "hudui" }) do
+        local sc = SCENE_MANAGER:GetScene(name)
+        if sc then sc:RegisterCallback("StateChange", handler) end
+    end
+    local gm = SCENE_MANAGER:GetScene("gameMenuInGame")
+    if gm then
+        gm:RegisterCallback("StateChange", function(_, newState)
+            if newState == SCENE_SHOWING or newState == SCENE_SHOWN then
+                if BGMeter.UI.menu and BGMeter.UI.menu.on_game_menu then
+                    BGMeter.UI.menu.on_game_menu()
                 end
-            end)
-        end
+                if settings_open then W.toggle_settings() end
+                if W.built and not W.win:IsHidden() then W.hide() end
+            end
+        end)
     end
     W.on_hud = (BGMeter.zenimax.scene and BGMeter.zenimax.scene.is_hud_scene()) and true or false
     BGMeter.Log.debug("window ready")

@@ -41,7 +41,8 @@ local DEFAULTS = {
 }
 
 function M.init(saved_var_name, version)
-    local sv = ZO_SavedVars:NewAccountWide(saved_var_name, version, nil, DEFAULTS, GetWorldName())
+    local A = BGMeter.zenimax.api
+    local sv = ZO_SavedVars:NewAccountWide(saved_var_name, version, nil, DEFAULTS, A.get_world_name())
     sv.vanguard = nil
     M.data = sv
     return sv

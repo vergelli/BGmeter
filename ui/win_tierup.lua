@@ -24,7 +24,8 @@ local ui = nil
 local run = { on = false, still = false, t0 = 0, tier = nil, rank = 0 }
 
 local function now()
-    return GetGameTimeMilliseconds()
+    local A = BGMeter.zenimax.api
+    return A.now_ms()
 end
 
 local function ease_out(t)

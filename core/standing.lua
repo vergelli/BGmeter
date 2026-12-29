@@ -76,7 +76,7 @@ end
 
 function Standing.celebrate(rank)
     if not (CENTER_SCREEN_ANNOUNCE and CSA_CATEGORY_LARGE_TEXT) then return end
-    local sound = BGMeter.Prefs and BGMeter.Prefs.get("sounds") and SOUNDS and SOUNDS.ACHIEVEMENT_AWARDED or nil
+    local sound = BGMeter.Prefs and BGMeter.Prefs.get("sounds") and SOUNDS.ACHIEVEMENT_AWARDED or nil
     local mp = CENTER_SCREEN_ANNOUNCE:CreateMessageParams(CSA_CATEGORY_LARGE_TEXT, sound)
     mp:SetCSAType(CENTER_SCREEN_ANNOUNCE_TYPE_SYSTEM_BROADCAST)
     mp:SetText("|cF2CC59TOP 100|r", string.format("competitive leaderboard  ·  rank #%d", rank))

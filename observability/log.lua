@@ -24,9 +24,7 @@ local function format_msg(fmt, ...)
 end
 
 local function chat(color, msg)
-    if CHAT_SYSTEM and CHAT_SYSTEM.AddMessage then
-        CHAT_SYSTEM:AddMessage(PREFIX .. "|c" .. color .. msg .. "|r")
-    end
+    CHAT_ROUTER:AddSystemMessage(PREFIX .. "|c" .. color .. msg .. "|r")
 end
 
 function Log.say(fmt, ...)

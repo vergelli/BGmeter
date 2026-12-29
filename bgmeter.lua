@@ -234,7 +234,7 @@ local function cmd_report()
         else lines[#lines + 1] = fmt end
     end
     add("BGmeter diagnostic report -- v%s", K.VERSION)
-    add("api=%s  world=%s", tostring(A.get_api_version()), tostring(GetWorldName()))
+    add("api=%s  world=%s", tostring(A.get_api_version()), tostring(A.get_world_name()))
     local round = A.get_bg_round_index()
     add("bg: active=%s  state=%s  round=%s  numRounds=%s",
         tostring(A.is_active_bg()), tostring(A.get_bg_state()),
